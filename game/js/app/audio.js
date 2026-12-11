@@ -30,7 +30,8 @@
       lunaAlert: 'assets/audio/luna_alerta_v31.mp3',
       moritaAlert: 'assets/audio/morita_alerta_v31.mp3',
       motor: 'assets/audio/motor_camion_guadalajara_v25.mp3',
-      otroGato: 'assets/audio/sofia_otro_gato_usuario_v38.mp3',
+      // Propuesta V60.17: remaster recortado de la línea recibida por WhatsApp.
+      otroGato: 'assets/audio/propuesta-v60.17/sofia_otro_gato_whatsapp_remaster.wav',
       bossIntro: 'assets/audio/boss_intro_v37.mp3',
       bossWindup: 'assets/audio/boss_windup_v37.mp3',
       bossHit: 'assets/audio/boss_hit_v37.mp3',
@@ -46,7 +47,7 @@
     const LOUD = {
       [AUDIO.school]: [-44.5, -28.9], [AUDIO.city]: [-24.4, -6.1],
       [AUDIO.luna]: [-7.5, 1.1], [AUDIO.morita]: [-7.4, 0.1], [AUDIO.lunaPurr]: [-35.2, -11.8], [AUDIO.moritaPurr]: [-33.0, -18.3],
-      [AUDIO.lunaAlert]: [-4.1, 0.1], [AUDIO.moritaAlert]: [-6.0, 0.0], [AUDIO.motor]: [-16.9, -1.1], [AUDIO.otroGato]: [-15.9, -2.8],
+      [AUDIO.lunaAlert]: [-4.1, 0.1], [AUDIO.moritaAlert]: [-6.0, 0.0], [AUDIO.motor]: [-16.9, -1.1], [AUDIO.otroGato]: [-16.0, -1.5],
       [AUDIO.bossIntro]: [-35.5, -19.2], [AUDIO.bossWindup]: [-10.4, 0.1], [AUDIO.bossHit]: [-14.8, -0.2], [AUDIO.bossDefeat]: [-5.9, 0.6]
     };
     const REF_AMB = -24, REF_SFX = -16;

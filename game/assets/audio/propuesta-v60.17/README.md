@@ -13,4 +13,4 @@ Se retiraron los primeros 0,5 segundos con ruido de fondo, se aplicó limpieza l
 
 ## Integración sugerida
 
-Usar el WAV como línea de voz en el evento de aparición de otro gato. Mantener el audio existente de `main` intacto hasta revisar esta propuesta.
+Usar el WAV como línea de voz en el evento de aparición de otro gato. La rama de propuesta ya conecta este WAV desde `js/app/audio.js`; `main` permanece sin cambios hasta revisar el Pull Request.
