@@ -32,6 +32,9 @@
       motor: 'assets/audio/motor_camion_guadalajara_v25.mp3',
       // Propuesta V60.17: remaster recortado de la línea recibida por WhatsApp.
       otroGato: 'assets/audio/propuesta-v60.17/sofia_otro_gato_whatsapp_remaster.wav',
+      crossMotor: 'assets/audio/propuesta-v60.17/motocross_motor_loop.mp3',
+      crossRev: 'assets/audio/propuesta-v60.17/motocross_engine_rev.mp3',
+      weaponShoot: 'assets/audio/propuesta-v60.17/arma_disparo_arcade.mp3',
       bossIntro: 'assets/audio/boss_intro_v37.mp3',
       bossWindup: 'assets/audio/boss_windup_v37.mp3',
       bossHit: 'assets/audio/boss_hit_v37.mp3',
@@ -48,6 +51,7 @@
       [AUDIO.school]: [-44.5, -28.9], [AUDIO.city]: [-24.4, -6.1],
       [AUDIO.luna]: [-7.5, 1.1], [AUDIO.morita]: [-7.4, 0.1], [AUDIO.lunaPurr]: [-35.2, -11.8], [AUDIO.moritaPurr]: [-33.0, -18.3],
       [AUDIO.lunaAlert]: [-4.1, 0.1], [AUDIO.moritaAlert]: [-6.0, 0.0], [AUDIO.motor]: [-16.9, -1.1], [AUDIO.otroGato]: [-16.0, -1.5],
+      [AUDIO.crossMotor]: [-16.0, -1.0], [AUDIO.crossRev]: [-16.0, -1.0], [AUDIO.weaponShoot]: [-16.0, -1.0],
       [AUDIO.bossIntro]: [-35.5, -19.2], [AUDIO.bossWindup]: [-10.4, 0.1], [AUDIO.bossHit]: [-14.8, -0.2], [AUDIO.bossDefeat]: [-5.9, 0.6]
     };
     const REF_AMB = -24, REF_SFX = -16;
@@ -194,6 +198,7 @@
       crumble: () => { tone(150, 0.12, 'triangle', 0.05, -60); tone(95, 0.18, 'sawtooth', 0.03, -30, 0.05); },
       power: () => { tone(520, 0.1, 'triangle', 0.06); tone(780, 0.1, 'triangle', 0.06, 0, 0.09); tone(1040, 0.16, 'triangle', 0.06, 0, 0.18); },
       stomp: () => { tone(200, 0.08, 'square', 0.07, -80); tone(420, 0.1, 'square', 0.05, 0, 0.05); },
+      // El archivo grabado se selecciona en FILE_SFX; esta síntesis queda como respaldo.
       shoot: () => tone(340, 0.12, 'sawtooth', 0.035, -200),
       perfect: () => { tone(660, 0.08, 'triangle', 0.06); tone(990, 0.14, 'triangle', 0.06, 0, 0.07); },
       hard: () => tone(70, 0.25, 'sawtooth', 0.09, -30),
@@ -294,6 +299,7 @@
       lunaPurr: [AUDIO.lunaPurr, 0.28], moritaPurr: [AUDIO.moritaPurr, 0.30],
       lunaAlert: [AUDIO.lunaAlert, 0.62], moritaAlert: [AUDIO.moritaAlert, 0.64],
       motor: [AUDIO.motor, 0.72], otroGato: [AUDIO.otroGato, 0.92],
+      shoot: [AUDIO.weaponShoot, 0.72], nitro: [AUDIO.crossRev, 0.70],
       bossIntro: [AUDIO.bossIntro, 0.68], bossWindup: [AUDIO.bossWindup, 0.62],
       bossHit: [AUDIO.bossHit, 0.72], bossDefeat: [AUDIO.bossDefeat, 0.72]
     };
@@ -501,8 +507,18 @@
     /* V58.8.30 · Motor de la moto (La Calzada): sonido continuo sintetizado cuyo tono sigue la velocidad. Diente de sierra
        y cuadrada (a una quinta) por un pasabajos, con un pulso de cilindros; con nitro sube el tono y se abre el filtro.
        Respeta EFECTOS y su volumen; main.js lo apaga al pausar, perder, ganar, salir o al entrar una cinemática. */
-    let eng = null;
+    let eng = null, crossEng = null;
+    function crossEngine(on, speed = 0, boost = false) {
+      if (!on || !opt.sfx) { if (crossEng) { try { crossEng.pause(); crossEng.currentTime = 0; } catch (_) {} } return; }
+      if (!crossEng) crossEng = localAudio(AUDIO.crossMotor, true, 0.001);
+      if (!crossEng) return;
+      const s = Math.max(0, Math.min(1.3, Number(speed) || 0));
+      crossEng.playbackRate = Math.max(0.82, Math.min(1.42, 0.82 + s * 0.34 + (boost ? 0.14 : 0)));
+      setVol(crossEng, leveled(AUDIO.crossMotor, 0.42 + s * 0.20 + (boost ? 0.08 : 0), REF_SFX) * sfxK);
+      const p = crossEng.play(); if (p && p.catch) p.catch(() => {});
+    }
     function engine(on, speed = 0, boost = false) {
+      if (theme === 'cross') { if (eng) engineOff(); crossEngine(on, speed, boost); return; }
       if (!on || !opt.sfx) { engineOff(); return; }
       if (!AC) ensure();
       if (!AC) return;
@@ -518,14 +534,13 @@
           eng = { g, lp, o1, o2, lfo };
         }
         const t = AC.currentTime, s = Math.max(0, Math.min(1.3, speed)), f = 40 + s * 72 + (boost ? 24 : 0);
-        eng.o1.frequency.setTargetAtTime(f, t, 0.09);
-        eng.o2.frequency.setTargetAtTime(f * 1.5, t, 0.09);
-        eng.lfo.frequency.setTargetAtTime(f / 4, t, 0.09);
-        eng.lp.frequency.setTargetAtTime(360 + s * 950 + (boost ? 800 : 0), t, 0.1);
+        eng.o1.frequency.setTargetAtTime(f, t, 0.09); eng.o2.frequency.setTargetAtTime(f * 1.5, t, 0.09);
+        eng.lfo.frequency.setTargetAtTime(f / 4, t, 0.09); eng.lp.frequency.setTargetAtTime(360 + s * 950 + (boost ? 800 : 0), t, 0.1);
         eng.g.gain.setTargetAtTime(Math.max(0.0001, (0.02 + s * 0.022 + (boost ? 0.012 : 0)) * sfxK), t, 0.12);
       } catch (_) { eng = null; }
     }
     function engineOff() {
+      if (crossEng) { try { crossEng.pause(); crossEng.currentTime = 0; } catch (_) {} }
       if (!eng) return;
       const e = eng; eng = null;
       try {

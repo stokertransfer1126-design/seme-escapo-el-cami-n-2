@@ -228,7 +228,7 @@
     R.preload(MXR.urls(), 3).catch(() => {});
     audio.setTramo(0, false, 'cross');
     if (opt.music) audio.start();
-    audio.sfx('motor');
+    audio.engine(true, 0, false);
     acc = 0;
     if (interp) interp.reset();
     handleCrossEvents(cross.drainEvents());
@@ -238,7 +238,7 @@
     if (audio.engine) audio.engine(false);
     cross = null; relabelControls(false);
   }
-  function retryCross() { if (!cross) return; cross.retry(); ui.show(null); if (opt.music) audio.start(); audio.sfx('motor'); if (interp) interp.reset(); handleCrossEvents(cross.drainEvents()); }
+  function retryCross() { if (!cross) return; cross.retry(); ui.show(null); if (opt.music) audio.start(); audio.engine(true, 0, false); if (interp) interp.reset(); handleCrossEvents(cross.drainEvents()); }
   function handleCrossEvents(list) {
     for (const e of list) {
       switch (e.type) {
