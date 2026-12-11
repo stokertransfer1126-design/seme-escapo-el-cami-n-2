@@ -9,7 +9,7 @@ Audio recibido por WhatsApp y remasterizado para integración en el juego.
 
 ## Ajustes aplicados
 
-Se retiró 0,5 segundos adicionales al inicio; el recorte acumulado es de 1,0 segundos para eliminar el ruido de fondo. Después se conserva la limpieza ligera, compresión suave, normalización aproximada a -16 LUFS, limitación de pico y cola corta para evitar cortes bruscos. La interpretación original restante se conserva.
+Se sustituyó por el nuevo remaster recibido: se redujo de forma conservadora el sonido de fondo, se limpiaron graves y agudos molestos, se aplicó compresión suave, normalización aproximada a -16 LUFS y limitación para evitar saturación. La interpretación completa del nuevo archivo se conserva; duración del WAV integrado: aproximadamente 2,07 s.
 
 ## Integración sugerida
 
