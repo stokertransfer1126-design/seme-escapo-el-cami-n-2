@@ -9,7 +9,7 @@ Audio recibido por WhatsApp y remasterizado para integración en el juego.
 
 ## Ajustes aplicados
 
-Se retiraron los primeros 0,5 segundos con ruido de fondo, se aplicó limpieza ligera, compresión suave, normalización aproximada a -16 LUFS, limitación de pico y una cola corta para evitar cortes bruscos. La interpretación original se conserva.
+Se retiró 0,5 segundos adicionales al inicio; el recorte acumulado es de 1,0 segundos para eliminar el ruido de fondo. Después se conserva la limpieza ligera, compresión suave, normalización aproximada a -16 LUFS, limitación de pico y cola corta para evitar cortes bruscos. La interpretación original restante se conserva.
 
 ## Integración sugerida
 
