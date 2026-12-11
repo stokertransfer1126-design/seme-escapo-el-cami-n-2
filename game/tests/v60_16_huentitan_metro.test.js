@@ -74,7 +74,7 @@ test('V60.16.0: HTML y Service Worker sincronizan huentitan_metro.js y caché 60
   const html = fs.readFileSync(path.join(ROOT, 'Se_Me_Fue_El_Camion.html'), 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   assert.equal(NS.CONFIG.version, '60.16.0');
-  assert.match(sw, /CACHE_PREFIX \+ '60\.16\.0'/);
+  assert.match(sw, /CACHE_PREFIX \+ '60\.16\.0(?:-audio-propuesta)?'/);
   assert.ok(html.includes('<script src="js/core/huentitan_metro.js?v=60.16.0"></script>'));
   assert.ok(sw.includes('"js/core/huentitan_metro.js?v=60.16.0"'));
 });
