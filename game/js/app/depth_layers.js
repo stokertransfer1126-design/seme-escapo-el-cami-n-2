@@ -142,13 +142,15 @@
   function leaf(kind) {
     return sprite('leaf:' + kind, 48, 48, (x, w) => {
       x.translate(w / 2, w / 2);
-      if (kind === 'petalo') {
+      if (kind === 'petalo' || kind === 'buganvilia') {
+        const g1 = kind === 'buganvilia' ? '#d82c7e' : '#6f4bb8';
+        const g2 = kind === 'buganvilia' ? '#ff6fae' : '#b79cf0';
         for (let k = 0; k < 5; k++) {
           x.save(); x.rotate(k / 5 * TAU);
-          const g = x.createLinearGradient(0, 0, 0, -18); g.addColorStop(0, '#6f4bb8'); g.addColorStop(1, '#b79cf0');
+          const g = x.createLinearGradient(0, 0, 0, -18); g.addColorStop(0, g1); g.addColorStop(1, g2);
           x.fillStyle = g; x.beginPath(); x.ellipse(0, -9, 6, 10, 0, 0, TAU); x.fill(); x.restore();
         }
-        x.fillStyle = '#f2e7ff'; x.beginPath(); x.arc(0, 0, 3, 0, TAU); x.fill();
+        x.fillStyle = kind === 'buganvilia' ? '#fff0b8' : '#f2e7ff'; x.beginPath(); x.arc(0, 0, 3, 0, TAU); x.fill();
       } else {
         const g = x.createLinearGradient(-18, 0, 18, 0); g.addColorStop(0, kind === 'seca' ? '#a5762d' : '#3f8a3a'); g.addColorStop(1, kind === 'seca' ? '#e0b35a' : '#8fd06a');
         x.fillStyle = g; x.beginPath(); x.moveTo(-20, 0); x.quadraticCurveTo(0, -14, 20, 0); x.quadraticCurveTo(0, 14, -20, 0); x.fill();
@@ -542,8 +544,20 @@
         if (stage === 'back') birds(c, G, V, t, 0.32, 'rgba(25,30,40,1)', null);
         else if (q >= 0.7) leavesFront(c, G, V, t, 'hoja', 'seca');
       } else if (th === 'guadalajara' || th === 'azoteas' || th === 'centro_historico' || th === 'portales') {
-        if (stage === 'back') birds(c, G, V, t, 0.32, 'rgba(40,30,55,1)', null);
-        else if (q >= 0.7) leavesFront(c, G, V, t, 'petalo', null);
+        if (stage === 'back') {
+          birds(c, G, V, t, 0.32, 'rgba(40,30,55,1)', null);
+          if (sid === 'gdl_noche' || sid === 'zapopan' || sid === 'plaza_jacarandas') {
+            const mote = glowDot('nightMote', '255,216,130', 32);
+            layer(G, V, 0.45, [320, 240], 73, t * 8, t * -10, 32, (i, j, x0, y0, R) => {
+              if (R() > 0.45) return;
+              const x = x0 + R() * 320 + Math.sin(t + i) * 10, y = y0 + R() * 240, s = 8 + R() * 12;
+              drawRot(c, mote, x, y, s, 0, 0.32 + 0.2 * Math.sin(t * 2 + j));
+            });
+          }
+        } else if (q >= 0.7) {
+          if (sid === 'tlaquepaque' || sid === 'mercado_tapatio') leavesFront(c, G, V, t, 'buganvilia', 'petalo');
+          else leavesFront(c, G, V, t, 'petalo', null);
+        }
       }
     } finally { c.restore(); c.globalAlpha = 1; }
   }

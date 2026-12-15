@@ -908,8 +908,8 @@
         if (G.timers.victory >= 2.4) finishVictory();
       } else if (G.state === 'playing') {
         let input = inp;
-        if (inp.downPressed && P.ground && P.dashT <= 0) {
-          const build = G.run.parafallsBuild && PB ? PB.tryBuild(W, P, G.run.parafallsBuild, G.region) : { handled: false };
+        if (inp.downPressed && P.dashT <= 0) {
+          const build = P.ground && G.run.parafallsBuild && PB ? PB.tryBuild(W, P, G.run.parafallsBuild, G.region) : { handled: false };
           if (build.handled) {
             input = Object.assign({}, inp, { downPressed: false });
             if (build.type === 'built') {
@@ -925,8 +925,18 @@
             } else if (build.type === 'missing') message('builderNeed', 'FALTAN ' + build.missing + ' TABLONES · COSTE ' + build.site.cost, 1.4, 2);
             else message('builderAlready', 'ESTE PLANO YA ESTÁ CONSTRUIDO', 1.4, 1);
           } else {
-            const d = doorAt(P);
+            const d = P.ground ? doorAt(P) : null;
             if (d) { startTransition(d); input = Object.assign({}, inp, { downPressed: false }); }
+            else if (G.run.parafallsRoblox && PRX && PRX.tryPlaceBlock) {
+              const placed = PRX.tryPlaceBlock(W, P, G.run.parafallsRoblox, G.region, inp);
+              if (placed.handled) {
+                input = Object.assign({}, inp, { downPressed: false });
+                G.run.score += placed.pts;
+                burst(placed.block.x1 + placed.block.w / 2, placed.block.y, 0x7dd3fc, 12);
+                emit('sfx', { name: 'blockPlace' });
+                message('robloxBlock', '🧱 BLOQUE ROBLOX COLOCADO · MADERA ' + placed.wood + ' 🪵', 1.1, 1);
+              }
+            }
           }
         }
         if (G.state === 'playing' && inp.catsPressed) catCommand();
@@ -1027,6 +1037,24 @@
                 message('hyperBlox', '★ MODO HYPER BLOX · VELOCIDAD + IMÁN + ×2 PUNTOS ★', 2, 3);
               } else if (e.type === 'hyperEnd') {
                 emit('parafallsHyper', { active: false });
+              } else if (e.type === 'treeChop') {
+                burst(e.tree.x, e.tree.y - 36, 0x86efac, 10);
+                burst(e.tree.x, e.tree.y - 18, 0xb45309, 6);
+                emit('sfx', { name: 'woodChop' });
+              } else if (e.type === 'treeFell') {
+                G.run.score += e.pts; G.run.gems += e.gems; addCombo(1);
+                G.shakeT = Math.max(G.shakeT, 0.12);
+                burst(e.tree.x, e.tree.y - 38, 0x4ade80, 20);
+                burst(e.tree.x, e.tree.y - 18, 0xd97706, 14);
+                emit('sfx', { name: 'treeFall' });
+                message('treeFell', '🌳 ¡ÁRBOL TALADO! +2 MADERA ROBLOX (' + e.wood + ' 🪵) · PULSA ↓ PARA CONSTRUIR', 1.9, 2);
+              } else if (e.type === 'treeRegrow') {
+                burst(e.tree.x, e.tree.y - 26, 0x86efac, 10);
+              } else if (e.type === 'blockBreak') {
+                G.run.score += e.pts || 40;
+                const bcol = e.block && e.block.color ? parseInt(e.block.color.replace('#', ''), 16) : 0x7dd3fc;
+                burst(e.block.x1 + e.block.w * 0.5, e.block.y, bcol, 12);
+                emit('sfx', { name: 'blockBreak' });
               }
             }
           }

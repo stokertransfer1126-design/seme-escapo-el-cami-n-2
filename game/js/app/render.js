@@ -887,16 +887,20 @@
         const paint = (cs) => { art(cs); bandVeil(sc, cs); };
         paint(clips);
         if (painted) featherBand = { paint, y1: clip.y1, y2: clip.y2 };
-        // Unión con la franja de arriba (cambio de arte entre tramos o entre mitades).
+        // Unión con la franja de arriba (V60.17: puente atmosférico amplio para evitar saltos bruscos del cielo a las azoteas).
         if (a > y1 || i > 0) {
-          const fade = Math.min(110, (b - a) * 0.2);
+          const fade = Math.min(165, (b - a) * 0.24);
           if (a + fade > V.y1 && a < V.y2) {
-            // V59.1.0: fundido con la de arriba, salvo bajo el dibujo trazado (su borde lo suaviza la sombra).
             const blend = !!(prev && !prev.painted && Math.abs(prev.y2 - a) < 0.5 && qScale >= 0.85);
-            if (blend) bandCrossfade(prev, a, Math.min(110, (b - a) * 0.2), clip);
-            const g = ctx.createLinearGradient(0, a, 0, a + fade);
-            g.addColorStop(0, blend ? 'rgba(6,10,18,0.3)' : 'rgba(6,10,18,0.6)'); g.addColorStop(1, 'rgba(6,10,18,0)');
-            ctx.fillStyle = g; ctx.fillRect(clip.x1, a, clip.x2 - clip.x1, fade);
+            if (blend) bandCrossfade(prev, a, fade, clip);
+            const g = ctx.createLinearGradient(0, a - 18, 0, a + fade);
+            g.addColorStop(0, blend ? 'rgba(12,16,28,0.42)' : 'rgba(10,14,26,0.68)');
+            g.addColorStop(0.45, 'rgba(18,22,36,0.28)');
+            g.addColorStop(1, 'rgba(6,10,18,0)');
+            ctx.fillStyle = g; ctx.fillRect(clip.x1, a - 18, clip.x2 - clip.x1, fade + 18);
+            if (sc.theme === 'guadalajara' && qScale >= 0.72) {
+              drawTramoHorizonBridge(sc, prev ? prev.sc : (i > 0 ? W.scenes[i - 1] : null), a, clip.x1, clip.x2, V);
+            }
           }
         }
       }
@@ -949,18 +953,143 @@
     }
   }
 
-  /* V60 · Fundido de la unión entre tramos sobre el panel dibujado (ver drawSceneBands). */
+  /* V60.18 · Puente arquitectónico y atmosférico continuo sobre cada unión entre tramos de Guadalajara
+     para eliminar saltos secos de cielo a azoteas, túnel del metro, parque o barranca. */
+  function drawTramoHorizonBridge(sc, prevSc, ySeam, x1, x2, V) {
+    if (x2 <= x1 || ySeam + 96 < V.y1 || ySeam - 42 > V.y2) return;
+    const id = (sc && sc.id) || '';
+    const pid = (prevSc && prevSc.id) || '';
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x1, Math.max(V.y1, ySeam - 40), x2 - x1, Math.min(V.y2, ySeam + 96) - Math.max(V.y1, ySeam - 40));
+    ctx.clip();
+
+    if (id === 'metro' || pid === 'metro') {
+      const g = ctx.createLinearGradient(0, ySeam - 28, 0, ySeam + 58);
+      g.addColorStop(0, 'rgba(14,28,38,0)');
+      g.addColorStop(0.38, 'rgba(14,28,38,0.92)');
+      g.addColorStop(0.66, 'rgba(18,36,48,0.88)');
+      g.addColorStop(1, 'rgba(10,18,26,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x1, ySeam - 28, x2 - x1, 86);
+      fillRect(x1, ySeam - 6, x2 - x1, 14, '#101d26', 0.94);
+      fillRect(x1, ySeam - 1, x2 - x1, 4, '#7a1f3d', 0.92);
+      const sx0 = Math.floor(x1 / 120) * 120;
+      for (let lx = sx0; lx < x2; lx += 120) {
+        fillRect(lx, ySeam + 4, 24, 3, '#f2c230', 0.85);
+        fillRect(lx + 48, ySeam + 8, 52, 4, '#d9f7ff', 0.65);
+        ellipse(lx + 74, ySeam + 10, 44, 14, '#9eeeff', 0.14);
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (id === 'barranca_verde' || pid === 'barranca_verde') {
+      const g = ctx.createLinearGradient(0, ySeam - 34, 0, ySeam + 74);
+      g.addColorStop(0, 'rgba(26,56,44,0)');
+      g.addColorStop(0.35, 'rgba(30,66,52,0.84)');
+      g.addColorStop(1, 'rgba(20,44,35,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x1, ySeam - 34, x2 - x1, 108);
+      const startX = Math.floor(x1 / 68) * 68;
+      for (let rx = startX; rx < x2 + 68; rx += 68) {
+        const h = 18 + (hash(rx | 0, 17) % 24);
+        fillRR(rx, ySeam - h * 0.55, 74, h, 8, '#1f3f34', 0.86);
+        circle(rx + 18, ySeam - h * 0.2, 16, '#2c5646', 0.78);
+        circle(rx + 46, ySeam + 4, 14, '#366953', 0.72);
+        if (hash(rx | 0, 31) % 3 === 0) {
+          line(rx + 32, ySeam - 8, rx + 32 + ((hash(rx | 0, 5) % 9) - 4), ySeam + 42, '#497a41', 0.72, 2.2);
+        }
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (id === 'parque_metropolitano' || pid === 'parque_metropolitano') {
+      const g = ctx.createLinearGradient(0, ySeam - 30, 0, ySeam + 66);
+      g.addColorStop(0, 'rgba(26,52,36,0)');
+      g.addColorStop(0.4, 'rgba(30,62,42,0.82)');
+      g.addColorStop(1, 'rgba(22,44,30,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x1, ySeam - 30, x2 - x1, 96);
+      const startX = Math.floor(x1 / 64) * 64;
+      for (let cx = startX; cx < x2 + 64; cx += 64) {
+        const r = 18 + (hash(cx | 0, 23) % 12);
+        circle(cx + 18, ySeam - 4, r, '#1f422b', 0.86);
+        circle(cx + 46, ySeam + 2, r * 0.85, '#2d5a3c', 0.78);
+      }
+      fillRect(x1, ySeam + 8, x2 - x1, 4, '#7d6c5a', 0.55);
+      ctx.restore();
+      return;
+    }
+
+    // Silueta continua de azoteas tapatías, pretiles, tinacos, antenas, cúpulas y papel picado/foquitos.
+    const mist = ctx.createLinearGradient(0, ySeam - 34, 0, ySeam + 82);
+    mist.addColorStop(0, 'rgba(22,19,40,0)');
+    mist.addColorStop(0.38, 'rgba(24,20,44,0.72)');
+    mist.addColorStop(0.68, 'rgba(28,24,52,0.45)');
+    mist.addColorStop(1, 'rgba(18,16,32,0)');
+    ctx.fillStyle = mist;
+    ctx.fillRect(x1, ySeam - 34, x2 - x1, 116);
+
+    const col = id === 'centro_historico' || id === 'zapopan' || id === 'portales';
+    const step = 76;
+    const bx0 = Math.floor(x1 / step) * step;
+    for (let bx = bx0; bx < x2 + step; bx += step) {
+      const hSeed = hash(bx | 0, (sc && sc.index ? sc.index : 1) * 19);
+      const roofTop = ySeam - 18 - (hSeed % 18);
+      const rw = 52 + (hSeed % 28);
+      fillRect(bx, roofTop, rw, ySeam + 28 - roofTop, hSeed % 2 ? '#151326' : '#221b33', 0.86);
+      fillRect(bx, roofTop, rw, 2.5, '#3b2b4a', 0.9);
+      if (col && hSeed % 5 === 0) {
+        ellipse(bx + rw * 0.5, roofTop, 16, 14, '#2a203e', 0.9);
+        line(bx + rw * 0.5, roofTop - 18, bx + rw * 0.5, roofTop - 10, '#f2c879', 0.72, 1.5);
+      } else if (hSeed % 4 === 1) {
+        // Tinaco sobre azotea vecina
+        fillRect(bx + 12, roofTop - 12, 12, 12, '#141224', 0.88);
+        fillRect(bx + 14, roofTop - 14, 8, 2, '#3b2b4a', 0.9);
+      } else if (hSeed % 4 === 2) {
+        // Antena de azotea
+        line(bx + rw * 0.65, roofTop, bx + rw * 0.65, roofTop - 18, '#28223d', 0.85, 1.4);
+        line(bx + rw * 0.65 - 6, roofTop - 13, bx + rw * 0.65 + 6, roofTop - 13, '#28223d', 0.85, 1.2);
+      }
+      if (hSeed % 3 === 0) {
+        fillRect(bx + 10, roofTop + 9, 6, 7, '#ffd27d', 0.68);
+        fillRect(bx + 24, roofTop + 9, 6, 7, '#ffd27d', 0.48);
+      }
+    }
+    // Guirnalda de papel picado / foquitos cálidos uniendo los edificios sin cortes bruscos.
+    const sag = 8, gy = ySeam + 14;
+    ctx.strokeStyle = 'rgba(20,16,30,0.65)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(x1, gy);
+    ctx.quadraticCurveTo((x1 + x2) * 0.5, gy + sag * 2, x2, gy);
+    ctx.stroke();
+    const flagCols = ['#ff5d8f', '#ffd166', '#06d6a0', '#4cc9f0', '#f77f00'];
+    for (let fx = Math.floor(x1 / 28) * 28; fx < x2; fx += 28) {
+      const tPos = Math.max(0, Math.min(1, (fx - x1) / Math.max(1, x2 - x1)));
+      const fy = gy + 4 * sag * tPos * (1 - tPos);
+      fillRect(fx, fy, 10, 9, flagCols[Math.abs(Math.floor(fx / 28)) % flagCols.length], 0.65);
+      circle(fx + 5, fy - 2, 1.8, '#ffe394', 0.72);
+    }
+    ctx.restore();
+  }
+
+  /* V60 + V60.17 · Fundido suave de la unión entre tramos sobre el panel dibujado (sin salto brusco cielo→azoteas). */
   function joinOverPanel(sc, J, V) {
-    // Más corto que a los lados (64 u contra hasta 110): el dibujo es el arte principal y Sofía empieza ahí arriba.
-    const { prev, a } = J, fade = Math.min(J.fade, 64), top = sc.startY + sc.map.art[0].y * sc.scale;
+    const { prev, a } = J, fade = Math.min(Math.max(J.fade, 96), 115), top = sc.startY + sc.map.art[0].y * sc.scale;
     if (Math.abs(top - a) > 1 || a + fade <= V.y1 || a >= V.y2) return;
     const x1 = Math.max(V.x1, sc.x0), x2 = Math.min(V.x2, sc.x0 + sc.drawW);
     if (x2 <= x1) return;
     const blend = !!(prev && !prev.painted && Math.abs(prev.y2 - a) < 0.5);
     if (blend) bandCrossfade(prev, a, fade, { x1, x2, y1: Math.max(V.y1, a), y2: Math.min(V.y2, a + fade) });
-    const g = ctx.createLinearGradient(0, a, 0, a + fade);
-    g.addColorStop(0, blend ? 'rgba(6,10,18,0.3)' : 'rgba(6,10,18,0.6)'); g.addColorStop(1, 'rgba(6,10,18,0)');
-    ctx.fillStyle = g; ctx.fillRect(x1, a, x2 - x1, fade);
+    const g = ctx.createLinearGradient(0, a - 10, 0, a + fade);
+    g.addColorStop(0, blend ? 'rgba(12,16,28,0.42)' : 'rgba(10,14,26,0.65)');
+    g.addColorStop(0.5, 'rgba(18,22,36,0.22)');
+    g.addColorStop(1, 'rgba(6,10,18,0)');
+    ctx.fillStyle = g; ctx.fillRect(x1, a - 10, x2 - x1, fade + 10);
+    if (sc.theme === 'guadalajara') drawTramoHorizonBridge(sc, prev ? prev.sc : null, a, x1, x2, V);
   }
 
   /* V60 · Bruma en el borde de arriba del dibujo del primer tramo de Guadalajara. Arriba queda el atardecer de
@@ -1698,17 +1827,129 @@
     for (const sc of G.world.scenes) {
       if (sc.theme === 'submarino' || sc.theme === 'espacial') continue; // fondo completo, sin fachadas urbanas
       if (!inView(V, sc.x0, sc.startY, sc.x0 + sc.drawW, sc.endY)) continue;
+      const id = sc.id || '';
       const school = sc.theme === 'escuela', night = sc.shade > 0.1;
-      const wall = school ? (night ? '#172c3b' : '#294754') : (night ? '#282735' : '#483a3d');
-      const trim = school ? '#75aeb2' : '#b48a68';
+      const wall = id === 'barranca_verde' ? '#234236'
+        : id === 'parque_metropolitano' ? '#38291e'
+        : id === 'metro' ? '#122530'
+        : id === 'mercado_tapatio' ? '#523225'
+        : id === 'tlaquepaque' ? '#b84a48'
+        : id === 'azoteas' ? '#3e2c38'
+        : (id === 'centro_historico' || id === 'portales' || id === 'zapopan') ? '#634e3e'
+        : (id === 'arcadas' || id === 'anden_tren_ligero') ? '#1f2e38'
+        : school ? (night ? '#172c3b' : '#294754')
+        : (night ? '#282735' : '#483a3d');
+      const trim = id === 'barranca_verde' ? '#355e4b'
+        : id === 'parque_metropolitano' ? '#295834'
+        : id === 'metro' ? '#263640'
+        : id === 'mercado_tapatio' ? '#f6c344'
+        : id === 'tlaquepaque' ? '#d99338'
+        : id === 'azoteas' ? '#8c6978'
+        : (id === 'centro_historico' || id === 'portales' || id === 'zapopan') ? '#c8a074'
+        : (id === 'arcadas' || id === 'anden_tren_ligero') ? '#5ba4b0'
+        : school ? '#75aeb2' : '#b48a68';
       const glass = school ? '#87bfd0' : '#a9bfd0';
       for (const side of [-1, 1]) {
         const x1 = side < 0 ? sc.x0 + 2 : sc.x0 + sc.drawW - band - 2;
         const y1 = Math.max(sc.startY, V.y1), y2 = Math.min(sc.endY, V.y2);
         if (x1 + band < V.x1 || x1 > V.x2 || y2 <= y1) continue;
-        fillRect(x1, y1, band, y2 - y1, wall, 0.78);
-        fillRect(x1 + (side < 0 ? band - 4 : 0), y1, 4, y2 - y1, trim, 0.62);
+        fillRect(x1, y1, band, y2 - y1, wall, id === 'tlaquepaque' ? 0.68 : 0.78);
+        fillRect(x1 + (side < 0 ? band - 4 : 0), y1, 4, y2 - y1, trim, 0.68);
         fillRect(x1, sc.startY + 5, band, 4, trim, 0.78);
+
+        if (id === 'barranca_verde') {
+          for (let fy = sc.startY + 26; fy < sc.endY - 24; fy += 86) {
+            if (fy + 46 < V.y1 || fy > V.y2) continue;
+            fillRect(x1 + 3, fy, band - 6, 8, '#355e4b', 0.72);
+            circle(x1 + (side < 0 ? band - 10 : 10), fy + 16, 11, '#2d6a4f', 0.8);
+            circle(x1 + 22, fy + 26, 8, '#40916c', 0.7);
+            circle(x1 + 14 + (hash(Math.round(sc.x0), fy) % 20), fy + 44, 2.2, '#d9ff7a', 0.45 + 0.4 * Math.sin(T * 3 + fy));
+          }
+          continue;
+        }
+        if (id === 'parque_metropolitano') {
+          fillRect(x1 + 14, y1, 16, y2 - y1, '#38291e', 0.85);
+          for (let fy = sc.startY + 34; fy < sc.endY - 24; fy += 108) {
+            if (fy + 48 < V.y1 || fy > V.y2) continue;
+            circle(x1 + 24, fy + 14, 18, '#295834', 0.85);
+            circle(x1 + (side < 0 ? 34 : 14), fy + 24, 13, '#3b7a48', 0.78);
+            const lampX = side < 0 ? x1 + band - 8 : x1 + 8;
+            circle(lampX, fy + 48, 3.2, '#ffe29a', 0.76 + 0.14 * Math.sin(T * 2 + fy));
+          }
+          continue;
+        }
+        if (id === 'metro') {
+          for (let ty = Math.floor(y1 / 24) * 24; ty < y2; ty += 24) {
+            fillRect(x1 + 3, ty + 1, band - 6, 1, 'rgba(170,220,235,0.16)');
+          }
+          fillRect(x1 + 10, y1, 20, y2 - y1, '#263640', 0.85);
+          for (let fy = sc.startY + 42; fy < sc.endY - 28; fy += 160) {
+            if (fy + 40 < V.y1 || fy > V.y2) continue;
+            fillRect(x1 + 2, fy, band - 4, 8, '#7a1f3d', 0.92);
+            fillRect(x1 + 2, fy + 8, band - 4, 3, '#f2c230', 0.85);
+            fillRect(x1 + 8, fy + 24, band - 16, 4, '#e6fbff', 0.82);
+          }
+          continue;
+        }
+        if (id === 'mercado_tapatio') {
+          const awCols = ['#e8453c', '#f6c344', '#2f9a6a'];
+          for (let floor = 0, fy = sc.startY + 30; fy < sc.endY - 28; floor++, fy += 96) {
+            if (fy + 42 < V.y1 || fy > V.y2) continue;
+            fillRR(x1 + 3, fy, band - 6, 16, 3, awCols[floor % awCols.length], 0.9);
+            for (let s = 0; s < 3; s++) fillRect(x1 + 5 + s * 14, fy, 6, 16, '#fff3db', 0.35);
+            circle(x1 + 24, fy + 28, 3, '#ffe28a', 0.78 + 0.16 * Math.sin(T * 2.5 + fy));
+          }
+          continue;
+        }
+        if (id === 'tlaquepaque') {
+          const facades = ['#b84a48', '#d99338', '#328f82'];
+          for (let floor = 0, fy = sc.startY + 26; fy < sc.endY - 28; floor++, fy += 96) {
+            if (fy + 46 < V.y1 || fy > V.y2) continue;
+            fillRect(x1 + 2, fy - 12, band - 4, 94, facades[floor % facades.length], 0.62);
+            fillRR(x1 + 8, fy, band - 16, 28, 3, '#2d1c18', 0.85);
+            fillRect(x1 + 10, fy + 2, band - 20, 22, '#ffd48a', 0.52);
+            fillRect(x1 + 5, fy + 28, band - 10, 4, '#1a1210', 0.9);
+            if (floor % 2 === 0) {
+              circle(x1 + 12, fy + 6, 5, '#e03a8c', 0.85);
+              circle(x1 + 18, fy + 10, 4, '#ff6fae', 0.85);
+            }
+          }
+          continue;
+        }
+        if (id === 'azoteas') {
+          for (let floor = 0, fy = sc.startY + 32; fy < sc.endY - 28; floor++, fy += 98) {
+            if (fy + 42 < V.y1 || fy > V.y2) continue;
+            fillRect(x1 + 3, fy, band - 6, 5, '#8c6978', 0.85);
+            if (floor % 2 === 0) {
+              fillRect(x1 + 14, fy - 14, 16, 14, '#1b1a2e', 0.88);
+              fillRect(x1 + 16, fy - 16, 12, 3, '#634f6e', 0.9);
+            } else {
+              line(x1 + 22, fy, x1 + 22, fy - 18, '#28263d', 0.85, 1.5);
+              line(x1 + 14, fy - 13, x1 + 30, fy - 13, '#28263d', 0.85, 1.2);
+            }
+            fillRect(x1 + 6, fy + 14, 11, 13, ['#ff5d8f', '#ffd166', '#4cc9f0'][floor % 3], 0.72);
+          }
+          continue;
+        }
+        if (id === 'centro_historico' || id === 'portales' || id === 'zapopan') {
+          for (let fy = sc.startY + 26; fy < sc.endY - 28; fy += 96) {
+            if (fy + 48 < V.y1 || fy > V.y2) continue;
+            fillRR(x1 + 8, fy, band - 16, 36, 12, '#1d1822', 0.88);
+            fillRect(x1 + 12, fy + 6, band - 24, 24, '#ffd080', 0.45);
+            fillRect(x1 + 4, fy + 38, band - 8, 4, '#c8a074', 0.82);
+          }
+          continue;
+        }
+        if (id === 'arcadas' || id === 'anden_tren_ligero') {
+          for (let fy = sc.startY + 30; fy < sc.endY - 28; fy += 94) {
+            if (fy + 40 < V.y1 || fy > V.y2) continue;
+            fillRect(x1 + 4, fy, band - 8, 6, '#5ba4b0', 0.82);
+            fillRR(x1 + 8, fy + 12, band - 16, 18, 2, '#111d26', 0.9);
+            fillRect(x1 + 11, fy + 17, band - 22, 4, '#ffcf56', 0.78);
+          }
+          continue;
+        }
+
         for (let floor = 0, fy = sc.startY + 28; fy < sc.endY - 28; floor++, fy += 92) {
           if (fy + 42 < V.y1 || fy > V.y2) continue;
           for (let col = 0; col < 2; col++) {
@@ -1719,7 +1960,13 @@
           }
           fillRect(x1 + 3, fy + 29, band - 6, 3, trim, 0.8);
           for (let post = 10; post < band - 4; post += 13) fillRect(x1 + post, fy + 32, 1.3, 6, trim, 0.66);
-          if (floor % 3 === 1) {
+          if (id === 'plaza_jacarandas' && floor % 2 === 0) {
+            circle(x1 + (side < 0 ? 12 : 34), fy + 48, 7, '#9d6fe8', 0.72);
+            circle(x1 + (side < 0 ? 18 : 28), fy + 53, 5, '#c4a6ff', 0.68);
+          } else if (id === 'gdl_noche' && floor % 3 === 0) {
+            fillRR(x1 + 8, fy + 42, band - 16, 7, 2, '#122238', 0.9);
+            fillRect(x1 + 11, fy + 44, band - 22, 3, '#6ef6ff', 0.75);
+          } else if (floor % 3 === 1) {
             fillRR(x1 + (side < 0 ? 8 : 25), fy + 44, 15, 9, 2, '#172630', 0.78);
             fillRect(x1 + (side < 0 ? 10 : 27), fy + 46, 9, 2, trim, 0.52);
           }
@@ -2765,9 +3012,81 @@
         text('PATEA / SALTA', bx, by - 44.5, 7.6, '#ffe694', 'center', 900);
       }
     }
+
+    // 6. V60.17 · Árboles Roblox talables (estilo bloque/voxel con studs y animación de tala).
+    for (const tr of RX.trees || []) {
+      if (tr.chopped && tr.fallT <= 0) continue;
+      if (!inView(V, tr.x - 48, tr.y - 96, tr.x + 48, tr.y + 18)) continue;
+      const shake = tr.shakeT > 0 ? Math.sin(T * 55) * 4.5 : 0;
+      const fallProg = tr.chopped ? Math.max(0, 1 - tr.fallT / 0.65) : 0;
+      ctx.save();
+      ctx.translate(tr.x + shake, tr.y);
+      if (fallProg > 0) {
+        ctx.rotate(fallProg * (Math.PI * 0.46) * (tr.fallDir || 1));
+        ctx.globalAlpha = Math.max(0, 1 - fallProg * 0.9);
+      }
+      // Tocón / tronco en bloques Roblox
+      fillRR(-9, -40, 18, 40, 2, '#5c3818');
+      fillRect(-7, -38, 14, 36, '#854d1e');
+      fillRect(-7, -38, 5, 36, '#a16228', 0.55);
+      // Copa voxel verde vibrante (2 bloques escalonados con studs)
+      fillRR(-26, -68, 52, 30, 3, '#14532d');
+      fillRect(-24, -66, 48, 26, '#22c55e');
+      fillRect(-24, -66, 48, 7, '#4ade80', 0.8);
+      fillRR(-17, -84, 34, 20, 3, '#15803d');
+      fillRect(-15, -82, 30, 16, '#4ade80');
+      // Studs Roblox en la parte superior
+      for (const sx of [-10, 0, 10]) fillRR(sx - 3, -87, 6, 3, 1, '#86efac');
+      // Barra de golpes al talar
+      if (!tr.chopped && tr.hp < tr.maxHp) {
+        fillRR(-16, -96, 32, 6, 3, 'rgba(10,16,24,0.82)');
+        fillRR(-15, -95, Math.round(30 * (tr.hp / tr.maxHp)), 4, 2, '#fde047');
+      }
+      ctx.restore();
+    }
+
+    // 7. V60.17 · Bloques Roblox construidos libremente por Sofía (plataformas con studs).
+    for (const blk of RX.placedBlocks || []) {
+      if (!inView(V, blk.x1 - 8, blk.y - 12, blk.x2 + 8, blk.y + blk.h + 8)) continue;
+      fillRR(blk.x1 - 1, blk.y + 2, blk.w + 2, blk.h, 3, 'rgba(5,12,24,0.45)');
+      fillRR(blk.x1, blk.y, blk.w, blk.h, 3, blk.color || '#3b82f6');
+      fillRect(blk.x1 + 2, blk.y + 1, blk.w - 4, 4, '#ffffff', 0.35);
+      // 4 studs estilo LEGO/Roblox arriba
+      const step = blk.w / 4;
+      for (let k = 0; k < 4; k++) {
+        const sx = blk.x1 + step * (k + 0.5);
+        fillRR(sx - 5, blk.y - 3, 10, 3, 1, blk.color || '#3b82f6');
+        fillRect(sx - 4, blk.y - 3, 8, 1.5, '#ffffff', 0.45);
+      }
+    }
+
+    // 8. V60.18 · Plano fantasma de construcción Roblox cuando hay madera disponible.
+    const P = G.P;
+    if ((RX.wood | 0) > 0 && G.state === 'playing' && P && !P.dead && (!P.ground || !P.ground.drop || Math.abs(P.vx) > 15)) {
+      const face = P.face || 1;
+      const bw = 88, bh = 14;
+      const cx = Math.round(P.x + (P.ground ? face * 58 : face * 18));
+      const by = Math.round(P.y + P.h / 2 + (P.ground ? 0 : 4));
+      const bx1 = cx - bw / 2;
+      if (inView(V, bx1 - 6, by - 10, bx1 + bw + 6, by + bh + 6)) {
+        const pulse = 0.24 + 0.12 * Math.sin(T * 5);
+        fillRR(bx1, by, bw, bh, 3, '#7dd3fc', pulse * 0.55);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(125,211,252,' + (pulse + 0.32).toFixed(2) + ')';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeRect(bx1, by, bw, bh);
+        ctx.restore();
+        const step = bw / 4;
+        for (let k = 0; k < 4; k++) {
+          const sx = bx1 + step * (k + 0.5);
+          fillRR(sx - 5, by - 3, 10, 3, 1, '#bae6fd', pulse * 0.85);
+        }
+      }
+    }
   }
 
-  /* V60.8 · HUD compacto de Parafalls Roblox Obby en pantalla (balizas, aros, cajas, Hyper Blox y aviso de paracaídas). */
+  /* V60.8 · HUD compacto de Parafalls Roblox Obby en pantalla (balizas, aros, cajas, árboles, madera y Hyper Blox). */
   function drawParafallsHud(G, T) {
     const RX = G.run && G.run.parafallsRoblox;
     const PRX = NS.ParafallsRoblox;
@@ -2778,7 +3097,7 @@
     const mult = PRX.multOf(RX);
     const hyper = RX.hyperT > 0;
     const compact = W < 740;
-    const bw = compact ? Math.min(W - 28, 260) : 318;
+    const bw = compact ? Math.min(W - 28, 286) : 360;
     const bh = compact ? 42 : 46;
     const bx = Math.round((W - bw) / 2);
     const by = compact ? 74 : 14;
@@ -2795,8 +3114,8 @@
       rr(bx, by, bw, bh, 11); ctx.stroke();
 
       const rowY = by + (compact ? 14 : 16);
-      const summary = '◈ ' + sc.beaconsLit + '/' + sc.beaconsTotal + '   ◎ ' + sc.ringsGot + '/' + sc.ringsTotal + '   ▣ ' + sc.dropsOpen + '/' + sc.dropsTotal + (mult > 1 ? '   ×' + mult : '');
-      text(summary, bx + bw / 2, rowY, compact ? 10 : 11.5, hyper ? '#fff2a8' : '#e6fbff', 'center', 900);
+      const summary = '◈ ' + sc.beaconsLit + '/' + sc.beaconsTotal + '  ◎ ' + sc.ringsGot + '/' + sc.ringsTotal + '  🌳 ' + sc.treesChopped + '/' + sc.treesTotal + '  🪵 ' + (RX.wood | 0) + (mult > 1 ? '  ×' + mult : '');
+      text(summary, bx + bw / 2, rowY, compact ? 9.6 : 11, hyper ? '#fff2a8' : '#e6fbff', 'center', 900);
 
       // Barra HYPER BLOX con contraste adaptable al relleno.
       const gx = bx + 12, gy = by + (compact ? 25 : 28), gw = bw - 24, gh = 9;
@@ -2830,13 +3149,18 @@
       }
     }
 
-    // Indicación breve de paracaídas la primera vez que Sofía cae en Parafalls.
+    // Indicación breve de paracaídas la primera vez que Sofía cae en Parafalls, o guía de construcción Roblox.
     if (RX.glideHintT > 0.25 && RX.glideTime < 0.35 && !G.P.parachute) {
       const tw = Math.min(W - 32, 310), ty = H - 36;
       ctx.globalAlpha = Math.min(0.92, RX.glideHintT);
       fillRR(W / 2 - tw / 2, ty - 13, tw, 24, 8, 'rgba(10,20,34,0.86)');
       text('☂ MANTÉN SALTAR AL CAER · PARACAÍDAS', W / 2, ty, 10, '#9ef7ff', 'center', 900);
       ctx.globalAlpha = 1;
+    } else if ((RX.wood | 0) > 0 && (RX.blocksBuilt | 0) === 0 && RX.glideHintT <= 0.25) {
+      const msg = '🧱 [↓ / S] CONSTRUIR BLOQUE ROBLOX · PATEA PARA ROMPER (' + (RX.wood | 0) + ' 🪵)';
+      const tw = Math.min(W - 24, 410), ty = H - 36;
+      fillRR(W / 2 - tw / 2, ty - 13, tw, 24, 8, 'rgba(10,20,34,0.86)');
+      text(msg, W / 2, ty, compact ? 8.6 : 9.6, '#bae6fd', 'center', 900);
     }
     ctx.restore();
   }

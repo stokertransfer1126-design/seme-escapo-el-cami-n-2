@@ -1,3 +1,28 @@
+# V60.18.0 · Mejora Completa Nivel por Nivel (Sin Cortes Cielo→Azoteas, Arquitectura Propia) + Roblox Completo
+
+- **Puentes arquitectónicos y atmosféricos entre tramos de Guadalajara (`js/app/render.js`):**
+  - Nueva función `drawTramoHorizonBridge` aplicada tanto sobre las franjas de fondo (`drawSceneBands`) como sobre paneles trazados (`joinOverPanel`) para unir cada tramo con continuidad visual (siluetas de azoteas con pretiles/tinacos/antenas/cúpulas y guirnaldas de papel picado, túnel con franja vino en Metro L3, acantilados verdes con lianas en Barranca y copas frondosas en Parque Metropolitano), eliminando saltos secos del cielo a las azoteas.
+- **Identidad visual única nivel por nivel (`js/app/render.js`, `js/app/depth_layers.js`):**
+  - `drawNeighborhood` abandona el estilo genérico y dibuja detalles propios en cada tramo de Guadalajara: muros de roca con helechos y luciérnagas en *Barranca Verde*, troncos y faroles en *Parque Metropolitano*, azulejo y franja vino en *Metro L3*, toldos rayados en *Mercado Tapatío*, fachadas coloridas con buganvilias en *Tlaquepaque*, pretiles con tinacos y antenas en *Azoteas*, arcos de cantera en *Centro/Portales/Zapopan*, señalización de terminal en *Arcadas/Andén* y racimos violetas / neón nocturno en *Plaza de las Jacarandas* y *Colonias de Noche*.
+  - `depth_layers.js` añade pétalos de `buganvilia` en *Tlaquepaque/Mercado* y motas cálidas nocturnas en tramos nocturnos.
+- **Parafalls Roblox · Construcción, Demolición y Rebrote (`js/core/parafalls_roblox.js`, `js/core/game.js`, `js/app/render.js`, `js/app/audio.js`, `js/app/ui.js`):**
+  - **Romper bloques construidos (`tryBreakBlock`):** al patear o hacer *dash* contra un bloque Roblox colocado (que no estés pisando), se destruye con partículas y SFX `blockBreak`, devolviendo `+1` madera (`🪵`) y `+40 PTS`.
+  - **Vista previa fantasma y ayuda en HUD:** mientras Sofía tiene madera disponible, se proyecta la silueta translúcida con *studs* del bloque antes de construir, acompañada de la guía `[↓ / S] CONSTRUIR BLOQUE ROBLOX · PATEA PARA ROMPER`.
+  - **Rebrote de árboles y súper tala:** los árboles talados rebrotan automáticamente a los `14 s` (`treeRegrow`) y en **Modo Hyper Blox** se talan de 1 solo golpe; el resumen final incluye árboles talados y bloques construidos.
+- **Audio remasterizado integrado (`js/app/audio.js`, `js/app/main.js`, `sw.js`, `assets/audio/propuesta-v60.17/`):**
+  - Integración de los audios remasterizados de *«¡otro gato!»* (WAV), motor continuo en *Pista de Cross* (`crossEngine`) y disparo arcade en armas.
+  - Sincronización de versión `60.18.0` en `js/core/config.js`, `Se_Me_Fue_El_Camion.html` y `sw.js`.
+
+# V60.17.0 · Parafalls Roblox (Talar Árboles + Construcción Libre) + Transiciones Suaves sin Cortes
+
+- **Nivel de Roblox (Parafalls · Cascadas del Cielo) (`js/core/parafalls_roblox.js`, `js/core/game.js`, `js/app/render.js`, `js/app/audio.js`):**
+  - **9 Árboles Roblox Talables (3 por tramo):** estilo bloque/voxel con *studs*, barra de vida (`3` golpes con patada, dash o caída), sacudida con astillas/hojas, animación de tala y caída, que otorgan **`+2` madera Roblox (`🪵`, hasta `12`)**, `+2` cristales, `+220 PTS × racha` y `+20` energía **Hyper Blox**.
+  - **Construcción libre de bloques Roblox (`tryPlaceBlock`):** en el aire, en suelo sólido o avanzando, al pulsar **BAJAR (`S/↓`)** con madera disponible se coloca un bloque/puente sólido con *studs* (`88×14`, paleta Roblox, hasta `12` bloques activos simultáneos) directamente en `W.platforms` para crear puentes, escalones y atajos; arranca con `2` de madera desde el inicio.
+  - **HUD y sonido:** el panel superior de Parafalls muestra **`🌳 árboles`** y **`🪵 madera`**, con 3 efectos nuevos (`woodChop`, `treeFall`, `blockPlace`).
+- **Transiciones atmosféricas más naturales entre tramos de Guadalajara (`js/app/render.js`):**
+  - Ampliación del puente de fundido vertical (`165 u` en franjas y hasta `115 u` sobre paneles pintados) con bruma arquitectónica para evitar saltos bruscos del cielo a las azoteas al bajar entre tramos.
+  - Sincronización de versión `60.17.0` en `js/core/config.js`, `Se_Me_Fue_El_Camion.html` y `sw.js`.
+
 # V60.16.0 · Niveles Dedicados: Barranca de Huentitán y Metro Línea 3
 
 - **Acceso directo desde el menú principal (`js/core/levels.js`, `js/app/ui.js`, `css/v60_pro.css`, `js/app/main.js`):**

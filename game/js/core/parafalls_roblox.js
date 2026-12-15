@@ -23,7 +23,8 @@
     phaseSolid: 2.8,
     phaseWarn: 0.9,
     phaseGone: 1.4,
-    phaseCycle: 5.1
+    phaseCycle: 5.1,
+    treeRespawn: 14.0
   });
 
   // Diseño de dinámicas por escena (índices sobre sc.surfaces de cada página, fuera de la ruta rápida).
@@ -125,6 +126,7 @@
     const pads = [];
     const airdrops = [];
     const phaseBlocks = [];
+    const trees = [];
 
     for (let s = 0; s < W.scenes.length; s++) {
       const sc = W.scenes[s], cfg = LAYOUT[s];
@@ -190,12 +192,37 @@
           phaseBlocks.push(plat);
         }
       });
+      // V60.17 · 3 árboles Roblox talables por tramo (9 en total) sobre repisas seguras.
+      const treeIdxs = [
+        [2, 6, 11],
+        [2, 7, 13],
+        [1, 6, 12]
+      ][s] || [1, 4, 8];
+      const savedTrees = new Set(saved && Array.isArray(saved.trees) ? saved.trees : []);
+      treeIdxs.forEach((pIdx, idx) => {
+        const pl = surfs[Math.min(pIdx, Math.max(0, surfs.length - 1))];
+        if (!pl) return;
+        const id = 'pf-tree-' + s + '-' + idx;
+        const chopped = savedTrees.has(id);
+        const frac = idx === 1 ? 0.72 : 0.28;
+        trees.push({
+          id, scene: s, region: 'main',
+          x: Math.round(pl.x1 + (pl.x2 - pl.x1) * frac), y: pl.y, plat: pl,
+          hp: chopped ? 0 : 3, maxHp: 3, chopped,
+          hitCD: 0, shakeT: 0, fallT: 0, fallDir: 1, respawnT: 0
+        });
+      });
     }
 
     if (phaseBlocks.length) sortPlatforms(W);
 
     const state = {
-      beacons, rings, pads, airdrops, phaseBlocks,
+      beacons, rings, pads, airdrops, phaseBlocks, trees,
+      placedBlocks: [],
+      wood: saved && typeof saved.wood === 'number' ? Math.max(0, Math.min(12, saved.wood)) : 2,
+      maxWood: 12,
+      blocksBuilt: Math.max(0, Number(saved && saved.blocksBuilt) || 0),
+      blocksBroken: Math.max(0, Number(saved && saved.blocksBroken) || 0),
       sceneBonus: savedSceneBonus,
       streak: Math.max(0, Number(saved && saved.streak) || 0),
       bestStreak: Math.max(0, Number(saved && saved.bestStreak) || 0),
@@ -390,7 +417,124 @@
       }
     }
 
+    // 6. V60.17 + V60.18 · Árboles Roblox talables (rebrote + súper tala en Hyper Blox)
+    if (region === 'main' && state.trees) {
+      const atk = P.kickT > 0 || P.dashT > 0 || P.drop;
+      for (const tr of state.trees) {
+        if (tr.hitCD > 0) tr.hitCD = Math.max(0, tr.hitCD - dt);
+        if (tr.shakeT > 0) tr.shakeT = Math.max(0, tr.shakeT - dt);
+        if (tr.fallT > 0) tr.fallT = Math.max(0, tr.fallT - dt);
+        if (tr.chopped) {
+          if (tr.respawnT > 0) {
+            tr.respawnT = Math.max(0, tr.respawnT - dt);
+            if (tr.respawnT === 0) {
+              tr.chopped = false;
+              tr.hp = tr.maxHp;
+              tr.shakeT = 0.2;
+              events.push({ type: 'treeRegrow', tree: tr });
+            }
+          }
+          continue;
+        }
+        if (tr.hitCD > 0 || !atk) continue;
+        if (Math.abs(P.x - tr.x) <= 56 && Math.abs((P.y + P.h * 0.5) - tr.y) <= 68) {
+          tr.hp = state.hyperT > 0 ? 0 : Math.max(0, tr.hp - 1);
+          tr.hitCD = 0.28;
+          tr.shakeT = 0.24;
+          if (tr.hp > 0) {
+            setCallout(state, '🪓 ¡TOC! (' + tr.hp + ' GOLPES)', '#ffd580');
+            events.push({ type: 'treeChop', tree: tr, hp: tr.hp });
+          } else {
+            tr.chopped = true;
+            tr.fallT = 0.65;
+            tr.respawnT = TUNE.treeRespawn;
+            tr.fallDir = P.face || 1;
+            state.wood = Math.min(state.maxWood || 12, (state.wood | 0) + 2);
+            addStreakAndEnergy(state, 20, events);
+            const mult = multOf(state);
+            const pts = 220 * mult;
+            setCallout(state, '🌳 ¡ÁRBOL TALADO! +2 MADERA (' + state.wood + ' 🪵)', '#85ff9e');
+            events.push({ type: 'treeFell', tree: tr, pts, gems: 2, wood: state.wood, mult });
+          }
+        }
+      }
+    }
+
+    // 7. V60.18 · Romper bloques Roblox construidos con patada/dash para recuperar madera
+    if (region === 'main' && state.placedBlocks && state.placedBlocks.length > 0 && (P.kickT > 0 || P.dashT > 0)) {
+      const br = tryBreakBlock(W, P, state, region);
+      if (br.handled) {
+        events.push({ type: 'blockBreak', block: br.block, wood: br.wood, pts: br.pts });
+      }
+    }
+
     return events;
+  }
+
+  const ROBLOX_COLORS = ['#ef4444', '#3b82f6', '#facc15', '#22c55e', '#a855f7', '#f97316'];
+  let freeBlockSeq = 0;
+
+  /** V60.17 · Construcción libre de bloques Roblox (puentes y escalones sólidos con studs). */
+  function tryPlaceBlock(W, P, state, region, inp) {
+    if (!W || !P || !state || region !== 'main') return { handled: false };
+    if ((state.wood | 0) <= 0) return { handled: false, type: 'noWood' };
+    // En plataforma delgada quieto, BAJAR sigue atravesando hacia abajo; en el aire, en suelo sólido o moviéndose, construye bloque.
+    const canBuildHere = !P.ground || !P.ground.drop || (inp && (inp.left || inp.right));
+    if (!canBuildHere) return { handled: false };
+
+    state.wood = Math.max(0, (state.wood | 0) - 1);
+    const face = P.face || 1;
+    const w = 88, h = 14;
+    const cx = Math.round(P.x + (P.ground ? face * 58 : face * 18));
+    const by = Math.round(P.y + P.h / 2 + (P.ground ? 0 : 4));
+    const color = ROBLOX_COLORS[freeBlockSeq % ROBLOX_COLORS.length];
+    const id = 'pf-free-block-' + (++freeBlockSeq);
+    const sc = W.scenes.findIndex((s) => by >= s.startY && by <= s.endY);
+    const block = {
+      id, kind: 'thin', drop: true, h, theme: 'cascadas', scene: sc >= 0 ? sc : 0, region: 'main',
+      x1: cx - w / 2, x2: cx + w / 2, y: by, w, sortY: by, prevY: by,
+      dx: 0, dy: 0, occupied: [], draw: false, hidden: false, painted: false,
+      robloxBlock: true, color, builtAt: W.t || 0
+    };
+    W.platforms.push(block);
+    state.placedBlocks.push(block);
+    if (state.placedBlocks.length > 12) {
+      const old = state.placedBlocks.shift();
+      const idx = W.platforms.indexOf(old);
+      if (idx >= 0) W.platforms.splice(idx, 1);
+    }
+    sortPlatforms(W);
+    state.blocksBuilt = (state.blocksBuilt | 0) + 1;
+    setCallout(state, '🧱 BLOQUE ROBLOX (' + state.wood + ' 🪵)', '#7dd3fc');
+    return { handled: true, type: 'freeBlock', block, wood: state.wood, pts: 60 };
+  }
+
+  /** V60.18 · Romper bloques Roblox colocados (con patada o dash) para recuperar +1 madera y despejar rutas. */
+  function tryBreakBlock(W, P, state, region) {
+    if (!W || !P || !state || region !== 'main' || !state.placedBlocks || !state.placedBlocks.length) return { handled: false };
+    const t = W.t || 0;
+    let target = null;
+    let bestD = Infinity;
+    for (const blk of state.placedBlocks) {
+      if (P.ground === blk) continue;
+      if (t - (blk.builtAt || 0) < 0.25) continue;
+      if (P.x < blk.x1 - 36 || P.x > blk.x2 + 36) continue;
+      const dy = Math.abs((P.y + P.h * 0.25) - blk.y);
+      if (dy > 44) continue;
+      const cx = (blk.x1 + blk.x2) * 0.5;
+      const dist = Math.hypot(P.x - cx, dy);
+      if (dist < bestD) { bestD = dist; target = blk; }
+    }
+    if (!target) return { handled: false };
+    const bIdx = state.placedBlocks.indexOf(target);
+    if (bIdx >= 0) state.placedBlocks.splice(bIdx, 1);
+    const pIdx = W.platforms.indexOf(target);
+    if (pIdx >= 0) W.platforms.splice(pIdx, 1);
+    sortPlatforms(W);
+    state.wood = Math.min(state.maxWood || 12, (state.wood | 0) + 1);
+    state.blocksBroken = (state.blocksBroken | 0) + 1;
+    setCallout(state, '🔨 BLOQUE ROTO · +1 MADERA (' + state.wood + ' 🪵)', '#fcd34d');
+    return { handled: true, type: 'blockBreak', block: target, wood: state.wood, pts: 40 };
   }
 
   function onBuild(state) {
@@ -414,14 +558,16 @@
   }
 
   function sceneCounts(state, scene) {
-    if (!state) return { beaconsLit: 0, beaconsTotal: 0, ringsGot: 0, ringsTotal: 0, dropsOpen: 0, dropsTotal: 0 };
+    if (!state) return { beaconsLit: 0, beaconsTotal: 0, ringsGot: 0, ringsTotal: 0, dropsOpen: 0, dropsTotal: 0, treesChopped: 0, treesTotal: 0 };
     const sb = state.beacons.filter((b) => b.scene === scene);
     const sr = state.rings.filter((r) => r.scene === scene);
     const sd = state.airdrops.filter((d) => d.scene === scene);
+    const st = (state.trees || []).filter((t) => t.scene === scene);
     return {
       beaconsLit: sb.filter((b) => b.lit).length, beaconsTotal: sb.length,
       ringsGot: sr.filter((r) => r.got).length, ringsTotal: sr.length,
-      dropsOpen: sd.filter((d) => d.state === 'broken').length, dropsTotal: sd.length
+      dropsOpen: sd.filter((d) => d.state === 'broken').length, dropsTotal: sd.length,
+      treesChopped: st.filter((t) => t.chopped).length, treesTotal: st.length
     };
   }
 
@@ -433,12 +579,15 @@
     const ringsTotal = state.rings.length;
     const dropsOpen = state.airdrops.filter((d) => d.state === 'broken').length;
     const dropsTotal = state.airdrops.length;
+    const treesChopped = (state.trees || []).filter((t) => t.chopped).length;
+    const treesTotal = (state.trees || []).length;
     const buildsDone = buildState ? buildState.built.size : state.buildsCount;
     const pct = Math.round(((beaconsLit + ringsGot + dropsOpen + buildsDone) / Math.max(1, beaconsTotal + ringsTotal + dropsTotal + 3)) * 100);
     const obbyRank = pct >= 85 ? 'S' : pct >= 55 ? 'A' : pct >= 25 ? 'B' : 'C';
-    const bonusBank = beaconsLit * 2 + ringsGot + dropsOpen * 2 + buildsDone * 3;
+    const bonusBank = beaconsLit * 2 + ringsGot + dropsOpen * 2 + buildsDone * 3 + treesChopped;
     return {
       beaconsLit, beaconsTotal, ringsGot, ringsTotal, dropsOpen, dropsTotal,
+      treesChopped, treesTotal, blocksBuilt: state.blocksBuilt | 0, blocksBroken: state.blocksBroken | 0,
       buildsDone, bestStreak: state.bestStreak, hyperCount: state.hyperCount,
       punches: state.punches, pct, obbyRank, bonusBank
     };
@@ -450,6 +599,10 @@
       beacons: state.beacons.filter((b) => b.lit).map((b) => b.id),
       rings: state.rings.filter((r) => r.got).map((r) => r.id),
       airdrops: state.airdrops.filter((d) => d.state === 'broken').map((d) => d.id),
+      trees: (state.trees || []).filter((t) => t.chopped).map((t) => t.id),
+      wood: state.wood | 0,
+      blocksBuilt: state.blocksBuilt | 0,
+      blocksBroken: state.blocksBroken | 0,
       sceneBonus: [...state.sceneBonus],
       streak: state.streak, bestStreak: state.bestStreak,
       energy: state.energy, hyperT: state.hyperT, hyperCount: state.hyperCount,
@@ -476,7 +629,7 @@
   }
 
   NS.ParafallsRoblox = {
-    TUNE, LAYOUT, create, update, onBuild, onFoeKill,
+    TUNE, LAYOUT, create, update, tryPlaceBlock, tryBreakBlock, onBuild, onFoeKill,
     multOf, sceneCounts, summary, snapshot, applyVictory
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

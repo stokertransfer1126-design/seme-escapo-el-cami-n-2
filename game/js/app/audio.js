@@ -292,7 +292,12 @@
       canyonEcho: () => { [330, 494, 659].forEach((f, i) => tone(f, 0.24, 'triangle', 0.055 - i * 0.012, 60, i * 0.08)); },
       turnstileBeep: () => { tone(980, 0.06, 'square', 0.042); tone(1480, 0.09, 'triangle', 0.045, 0, 0.055); },
       signalSwitch: () => { tone(240, 0.1, 'sawtooth', 0.045, 180); tone(740, 0.15, 'square', 0.04, 220, 0.06); },
-      expressStart: () => { [440, 554, 659, 880, 1109, 1319].forEach((f, i) => tone(f, 0.15, 'triangle', 0.058, 90, i * 0.045)); }
+      expressStart: () => { [440, 554, 659, 880, 1109, 1319].forEach((f, i) => tone(f, 0.15, 'triangle', 0.058, 90, i * 0.045)); },
+      // V60.17 + V60.18 · Parafalls Roblox: talar árboles, colocar y romper bloques.
+      woodChop: () => { noise(0.08, 0.09, 950, 220); tone(190, 0.08, 'square', 0.055, -75); },
+      treeFall: () => { noise(0.24, 0.11, 680, 110); [330, 262, 196].forEach((f, i) => tone(f, 0.11, 'triangle', 0.05, -40, i * 0.065)); },
+      blockPlace: () => { tone(520, 0.055, 'square', 0.048, 120); tone(880, 0.075, 'triangle', 0.045, 0, 0.04); },
+      blockBreak: () => { noise(0.11, 0.09, 1200, 300); tone(310, 0.07, 'square', 0.05, -140); tone(190, 0.08, 'triangle', 0.04, -60, 0.025); }
     };
     const FILE_SFX = {
       luna: [AUDIO.luna, 0.56], morita: [AUDIO.morita, 0.56],
@@ -534,8 +539,10 @@
           eng = { g, lp, o1, o2, lfo };
         }
         const t = AC.currentTime, s = Math.max(0, Math.min(1.3, speed)), f = 40 + s * 72 + (boost ? 24 : 0);
-        eng.o1.frequency.setTargetAtTime(f, t, 0.09); eng.o2.frequency.setTargetAtTime(f * 1.5, t, 0.09);
-        eng.lfo.frequency.setTargetAtTime(f / 4, t, 0.09); eng.lp.frequency.setTargetAtTime(360 + s * 950 + (boost ? 800 : 0), t, 0.1);
+        eng.o1.frequency.setTargetAtTime(f, t, 0.09);
+        eng.o2.frequency.setTargetAtTime(f * 1.5, t, 0.09);
+        eng.lfo.frequency.setTargetAtTime(f / 4, t, 0.09);
+        eng.lp.frequency.setTargetAtTime(360 + s * 950 + (boost ? 800 : 0), t, 0.1);
         eng.g.gain.setTargetAtTime(Math.max(0.0001, (0.02 + s * 0.022 + (boost ? 0.012 : 0)) * sfxK), t, 0.12);
       } catch (_) { eng = null; }
     }

@@ -100,10 +100,10 @@ test('profundidad: conectada al dibujo, a la página y a la precarga; sin la cap
   assert.match(render, /DL\.draw\(ctx, G, V, T, 'front', dlo\)/);
   assert.ok(render.indexOf("'back', dlo") < render.indexOf('drawSolids(G, V);\n    drawZips'), 'el fondo va antes de muros y plataformas');
   assert.ok(render.indexOf("'front', dlo") > render.indexOf('drawPlayer(G, T);\n    drawWaters(G, V, true)'), 'el primer plano va después de Sofía');
-  assert.ok(html.includes('<script src="js/app/depth_layers.js?v=60.9.0"></script>'));
-  assert.ok(sw.includes('"js/app/depth_layers.js?v=60.9.0"'));
+  assert.ok(html.includes('<script src="js/app/depth_layers.js?v=60.18.0"></script>'));
+  assert.ok(sw.includes('"js/app/depth_layers.js?v=60.18.0"'));
   assert.ok(!render.includes("'layers/05_basura_meteoritos.png'") && !sw.includes('05_basura_meteoritos'));
   assert.ok(read('tools/assets_retirados.txt').split('\n').includes('assets/parallax/espacial/depth_v5/layers/05_basura_meteoritos.png'), 'tampoco va en el paquete');
-  assert.equal(NS.CONFIG.version, '60.16.0');
-  assert.match(sw, /CACHE_PREFIX \+ '60\.16\.0'/);
+  assert.equal(NS.CONFIG.version, '60.18.0');
+  assert.match(sw, /CACHE_PREFIX \+ '60\.18\.0'/);
 });

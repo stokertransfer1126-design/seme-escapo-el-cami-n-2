@@ -182,6 +182,6 @@ test('Render dibuja las dinámicas Roblox de Parafalls, paracaídas, portal carg
 
   const html = fs.readFileSync(path.join(ROOT, 'Se_Me_Fue_El_Camion.html'), 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(html.includes('js/core/parafalls_roblox.js?v=60.8.0'));
-  assert.ok(sw.includes('"js/core/parafalls_roblox.js?v=60.8.0"'));
+  assert.ok(html.includes('js/core/parafalls_roblox.js?v=60.18.0'));
+  assert.ok(sw.includes('"js/core/parafalls_roblox.js?v=60.18.0"'));
 });
