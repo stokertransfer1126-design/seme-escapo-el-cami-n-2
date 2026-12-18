@@ -16,7 +16,7 @@ test('V58.8.21: recursos de presentación y estilos versionados están en precac
  const sw=read('sw.js').toString(),html=read('Se_Me_Fue_El_Camion.html').toString();
  const ver=read('js/core/config.js').toString().match(/version:\s*'([^']+)'/)[1];
  assert.ok(sw.includes("CACHE_PREFIX + '"+ver+"'"),'CACHE del service worker = versión de config.js');
- for(const [p,v] of [['css/release_visual.css','60.7.0'],['js/app/render.js','60.18.0'],['js/app/ui.js','60.18.0']]){assert.ok(sw.includes(p+'?v='+v));assert.ok(html.includes(p+'?v='+v));}
+ for(const [p,v] of [['css/release_visual.css','60.7.0'],['js/app/render.js','60.19.0'],['js/app/ui.js','60.19.0']]){assert.ok(sw.includes(p+'?v='+v));assert.ok(html.includes(p+'?v='+v));}
  for(const id of ['escuela','guadalajara','submarino','espacial','parafalls','sofia','luna','morita']){const f=`assets/ui/worlds_v21/${id}.webp`;assert.ok(sw.includes(f));assert.ok(read(f).length>1000);}
  for(const id of ['worldKicker','worldTitle','worldDesc','hudWorld','routeFill'])assert.ok(html.includes('id="'+id+'"'));
 });

@@ -104,6 +104,6 @@ test('profundidad: conectada al dibujo, a la página y a la precarga; sin la cap
   assert.ok(sw.includes('"js/app/depth_layers.js?v=60.18.0"'));
   assert.ok(!render.includes("'layers/05_basura_meteoritos.png'") && !sw.includes('05_basura_meteoritos'));
   assert.ok(read('tools/assets_retirados.txt').split('\n').includes('assets/parallax/espacial/depth_v5/layers/05_basura_meteoritos.png'), 'tampoco va en el paquete');
-  assert.equal(NS.CONFIG.version, '60.18.0');
-  assert.match(sw, /CACHE_PREFIX \+ '60\.18\.0'/);
+  assert.equal(NS.CONFIG.version, '60.19.0');
+  assert.match(sw, /CACHE_PREFIX \+ '60\.19\.0'/);
 });

@@ -18,7 +18,7 @@ test('la propuesta usa el WAV remasterizado y lo precarga en el service worker',
   assert.ok(fs.existsSync(path.join(ROOT, AUDIO_SRC)));
   assert.ok(audio.includes(`otroGato: '${AUDIO_SRC}'`));
   assert.ok(sw.includes(`'${AUDIO_SRC}'`));
-  assert.match(sw, /CACHE_PREFIX \+ '60\.(17\.0-audio-propuesta|18\.0)'/);
+  assert.match(sw, /CACHE_PREFIX \+ '60\.(17\.0-audio-propuesta|18\.0|19\.0)'/);
 });
 
 test('la propuesta integra cross y disparo grabados con precarga y conexiones de juego', () => {

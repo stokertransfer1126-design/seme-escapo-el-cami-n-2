@@ -63,6 +63,24 @@
     }
     /** Volumen de una pista en bucle (música o ambiente) con el volumen de música del jugador. */
     function trackVol(src) { return (src === AUDIO.music || src === AUDIO.mar ? MUSIC_VOL : leveled(src, AMB_VOL, REF_AMB)) * musicK; }
+    let masterComp = null;
+    /** V60.19 · Bus de masterización suave: limita picos al superponerse música y varios SFX sin distorsión. */
+    function masterOut() {
+      if (!AC) return null;
+      if (!masterComp && typeof AC.createDynamicsCompressor === 'function') {
+        try {
+          const c = AC.createDynamicsCompressor();
+          c.threshold.value = -10;
+          c.knee.value = 14;
+          c.ratio.value = 4;
+          c.attack.value = 0.004;
+          c.release.value = 0.14;
+          c.connect(AC.destination);
+          masterComp = c;
+        } catch (_) { masterComp = null; }
+      }
+      return masterComp || AC.destination;
+    }
     /* V59.2.0 · Las pistas y los efectos grabados pasan por Web Audio, cada uno con su ganancia. En iPhone y iPad el
        volumen de un <audio> no se puede cambiar desde la página (siempre suena al 100 %): la música se oía ~16 dB más
        fuerte de lo previsto, tapaba los efectos, y la opción «Volumen de música» no hacía nada. Si Web Audio no está, se
@@ -72,7 +90,7 @@
         a._wired = true;
         try {
           const node = AC.createMediaElementSource(a), g = AC.createGain();
-          node.connect(g); g.connect(AC.destination); a._node = node; a._g = g; a.volume = 1;
+          node.connect(g); g.connect(masterOut()); a._node = node; a._g = g; a.volume = 1;
         } catch (_) { a._g = null; }
       }
       setVol(a, v);
@@ -99,7 +117,7 @@
         o.type = type; o.frequency.setValueAtTime(f, t);
         if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
         g.gain.setValueAtTime(Math.max(0.0002, vol * sfxK), t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-        o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
+        o.connect(g); g.connect(masterOut()); o.start(t); o.stop(t + d + 0.02);
       } catch (_) { /* audio no disponible */ }
     }
     // V52 · Ruido filtrado (agua): un búfer de ruido blanco por un pasabanda que barre de f0 a f1.
@@ -116,7 +134,7 @@
         src.buffer = noiseBuf; bp.type = 'bandpass'; bp.Q.value = q;
         bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(Math.max(60, f1), t + d);
         g.gain.setValueAtTime(Math.max(0.0002, vol * sfxK), t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-        src.connect(bp); bp.connect(g); g.connect(AC.destination); src.start(t); src.stop(t + d + 0.02);
+        src.connect(bp); bp.connect(g); g.connect(masterOut()); src.start(t); src.stop(t + d + 0.02);
       } catch (_) { /* audio no disponible */ }
     }
     function vibrate(ms) { if (opt.vib && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {} }
@@ -186,6 +204,8 @@
       resetMusicTimer();
     }
 
+    let gemStreak = 0, lastGemAt = -Infinity;
+    const GEM_SCALE = [0, 2, 4, 7, 9, 12, 14, 16];
     const SFX = {
       jump: () => tone(300, 0.14, 'square', 0.05, 320),
       land: () => tone(110, 0.1, 'triangle', 0.07, -50),
@@ -193,7 +213,14 @@
       kick: () => { tone(180, 0.08, 'square', 0.05, -70); tone(460, 0.1, 'triangle', 0.04, 0, 0.04); },
       drop: () => tone(240, 0.1, 'triangle', 0.05, -120),
       bounce: () => { tone(220, 0.12, 'triangle', 0.07, 440); tone(660, 0.1, 'square', 0.03, 0, 0.06); },
-      gem: () => { tone(880, 0.07, 'square', 0.04); tone(1320, 0.09, 'square', 0.04, 0, 0.06); },
+      gem: () => {
+        const now = Date.now();
+        gemStreak = now - lastGemAt < 1350 ? Math.min(GEM_SCALE.length - 1, gemStreak + 1) : 0;
+        lastGemAt = now;
+        const mul = Math.pow(2, GEM_SCALE[gemStreak] / 12);
+        tone(880 * mul, 0.07, 'triangle', 0.045);
+        tone(1320 * mul, 0.095, 'sine', 0.042, 0, 0.055);
+      },
       hurt: () => tone(220, 0.3, 'sawtooth', 0.07, -150),
       crumble: () => { tone(150, 0.12, 'triangle', 0.05, -60); tone(95, 0.18, 'sawtooth', 0.03, -30, 0.05); },
       power: () => { tone(520, 0.1, 'triangle', 0.06); tone(780, 0.1, 'triangle', 0.06, 0, 0.09); tone(1040, 0.16, 'triangle', 0.06, 0, 0.18); },
@@ -297,7 +324,12 @@
       woodChop: () => { noise(0.08, 0.09, 950, 220); tone(190, 0.08, 'square', 0.055, -75); },
       treeFall: () => { noise(0.24, 0.11, 680, 110); [330, 262, 196].forEach((f, i) => tone(f, 0.11, 'triangle', 0.05, -40, i * 0.065)); },
       blockPlace: () => { tone(520, 0.055, 'square', 0.048, 120); tone(880, 0.075, 'triangle', 0.045, 0, 0.04); },
-      blockBreak: () => { noise(0.11, 0.09, 1200, 300); tone(310, 0.07, 'square', 0.05, -140); tone(190, 0.08, 'triangle', 0.04, -60, 0.025); }
+      blockBreak: () => { noise(0.11, 0.09, 1200, 300); tone(310, 0.07, 'square', 0.05, -140); tone(190, 0.08, 'triangle', 0.04, -60, 0.025); },
+      // V60.19 · Micro-SFX Edición Premium: combo, fase de jefe, pulso de vida baja y toque sutil de interfaz.
+      uiHover: () => tone(1040, 0.032, 'sine', 0.016, 120),
+      comboUp: () => { [659, 880, 1175, 1319].forEach((f, i) => tone(f, 0.09, 'triangle', 0.044, 40, i * 0.042)); },
+      bossPhase: () => { tone(110, 0.28, 'sawtooth', 0.05, 55); tone(220, 0.22, 'triangle', 0.04, 165, 0.06); tone(660, 0.14, 'sine', 0.03, 220, 0.14); },
+      lowHealth: () => { tone(72, 0.09, 'sine', 0.045, -16); tone(64, 0.11, 'sine', 0.038, -12, 0.14); }
     };
     const FILE_SFX = {
       luna: [AUDIO.luna, 0.56], morita: [AUDIO.morita, 0.56],
@@ -368,7 +400,7 @@
           lp.type = 'lowpass'; lp.frequency.setValueAtTime(cutoff, t);
           o.connect(lp); lp.connect(g);
         } else o.connect(g);
-        g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
+        g.connect(masterOut()); o.start(t); o.stop(t + d + 0.02);
       } catch (_) {}
     }
     function musicDrum(kind, vol = 0.035) {
@@ -385,7 +417,7 @@
           src.buffer = noiseBuf; hp.type = 'highpass'; hp.frequency.setValueAtTime(1400, t);
           g.gain.setValueAtTime(Math.max(0.0002, vol * musicK), t);
           g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-          src.connect(hp); hp.connect(g); g.connect(AC.destination); src.start(t); src.stop(t + 0.1);
+          src.connect(hp); hp.connect(g); g.connect(masterOut()); src.start(t); src.stop(t + 0.1);
         } catch (_) {}
       } else if (kind === 'hat') {
         musicTone(6800, 0.03, 'square', vol * 0.28, -2200);
@@ -534,7 +566,7 @@
           g.gain.value = 0.0001; lp.type = 'lowpass'; lp.Q.value = 2.2; trem.gain.value = 0.72; lfoG.gain.value = 0.28;
           o1.type = 'sawtooth'; o2.type = 'square'; lfo.type = 'sine';
           lfo.connect(lfoG); lfoG.connect(trem.gain);
-          o1.connect(lp); o2.connect(lp); lp.connect(trem); trem.connect(g); g.connect(AC.destination);
+          o1.connect(lp); o2.connect(lp); lp.connect(trem); trem.connect(g); g.connect(masterOut());
           o1.start(); o2.start(); lfo.start();
           eng = { g, lp, o1, o2, lfo };
         }
@@ -558,7 +590,7 @@
 
     /** Para QA: cómo suena cada pista ahora (ganancia, si pasa por Web Audio y el volumen del elemento). */
     const levels = () => Object.fromEntries([['music', musicEl], ['ambience', ambienceEl]].map(([k, a]) => [k, a ? { src: a._src, gain: getVol(a), wired: !!a._g, volume: a.volume } : null]));
-    return { ensure, sfx, bossCue, start, stop, pause, resume, setTramo, setFever, trackInfo, setVolumes, vibrate, suspend, engine, levels, leveled, get context() { return AC; }, assets: AUDIO, LOUD };
+    return { ensure, sfx, bossCue, start, stop, pause, resume, setTramo, setFever, trackInfo, setVolumes, vibrate, suspend, engine, levels, leveled, get context() { return AC; }, get master() { return masterComp; }, assets: AUDIO, LOUD };
   }
 
   NS.Audio = { createAudio };

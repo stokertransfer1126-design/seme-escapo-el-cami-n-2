@@ -56,6 +56,7 @@ test('V60.17.0: HTML y Service Worker sincronizan versión de parafalls_roblox',
   const ver = NS.CONFIG.version;
   assert.ok(ver);
   assert.ok(sw.includes("CACHE_PREFIX + '" + ver + "'"));
-  assert.ok(html.includes('<script src="js/core/parafalls_roblox.js?v=' + ver + '"></script>'));
-  assert.ok(sw.includes('"js/core/parafalls_roblox.js?v=' + ver + '"'));
+  const m = html.match(/<script src="(js\/core\/parafalls_roblox\.js\?v=[^"]+)"><\/script>/);
+  assert.ok(m, 'HTML versiona parafalls_roblox.js');
+  assert.ok(sw.includes('"' + m[1] + '"'), 'SW precarga la misma versión de parafalls_roblox.js');
 });

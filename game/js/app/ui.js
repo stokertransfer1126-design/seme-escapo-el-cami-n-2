@@ -36,7 +36,7 @@
       { tag: 'CAPÍTULO 01 · DESPUÉS DE LA POSADA', title: 'EL ÚLTIMO CAMIÓN SE FUE', text: 'Terminó tarde la posada de la escuela. Sofía llegó a la azotea justo para ver cómo la ruta 6 partía sin ella.', bg: 'assets/scenes/school_miguel_hidalgo/01_aulas_superiores.webp' },
       { tag: 'CAPÍTULO 02 · LUNA Y MORITA', title: 'HAY QUE BAJAR', text: 'Sus gatitas la acompañan por techos, patios y túneles. En el camino, seis cosas de su mochila quedaron atrás.', bg: 'assets/scenes/guadalajara_pro_v2/bg_centro_historico_pro_v2.webp' },
       // V58.8.30: Parafalls ya es parte de la historia (va después de la Luna y lleva al epílogo de Puente Grande).
-      { tag: 'CAPÍTULO 03 · TU MISIÓN', title: 'LLEGA ANTES DE LA MEDIANOCHE', text: 'La historia recorre la escuela, Guadalajara, la persecución por la Calzada, el fondo del mar, la Luna y las cascadas de Parafalls, hasta Puente Grande. Cada tramo es una misión con su propio objetivo: cúmplela para seguir bajando. Los seis objetos esconden las llaves USB: son opcionales, pero con las seis se abre la escena final. Los tramos ya superados se pueden repetir desde el menú. ¡Empieza a bajar!', bg: 'assets/scenes/generated/terminal_guadalajara_amanecer.png' }
+      { tag: 'CAPÍTULO 03 · TU MISIÓN', title: 'LLEGA ANTES DE LA MEDIANOCHE', text: 'La historia recorre la escuela, Guadalajara, la persecución por la Calzada, el fondo del mar, la Luna y las cascadas de Parafalls, hasta Puente Grande. Cada tramo es una misión con su propio objetivo: cúmplela para seguir bajando. Los seis objetos esconden las llaves USB: son opcionales, pero con las seis se abre la escena final. Los tramos ya superados se pueden repetir desde el menú. ¡Empieza a bajar!', bg: 'assets/scenes/generated/terminal_guadalajara_amanecer.webp' }
     ];
     const CINEMATIC_SECONDS = 6;
     const BOSS_CINEMATIC_SECONDS = 3.6;
@@ -196,10 +196,11 @@
     }
     function chapter(index, ch, total, isNew) { enqueue(() => chapterNow(index, ch, total, isNew)); }
     function chapterNow(index, ch, total, isNew) {
+      ch = ch || { title: 'TRAMO ' + (index + 1), line: '', driver: '' };
       $('bannerTag').textContent = 'TRAMO ' + (index + 1) + ' / ' + total + (isNew ? ' · ¡NIVEL NUEVO!' : '');
-      $('bannerTitle').textContent = ch.title;
-      $('bannerLine').textContent = ch.line;
-      $('bannerDriver').textContent = ch.driver;
+      $('bannerTitle').textContent = ch.title || ('TRAMO ' + (index + 1));
+      $('bannerLine').textContent = ch.line || '';
+      $('bannerDriver').textContent = ch.driver || '';
       const el = $('banner'); el.hidden = false; el.classList.remove('out'); bannerT = 3.6; document.body.classList.add('bannerOn');
       placeToast();
     }
@@ -261,6 +262,9 @@
     function clearOverlays() {
       toastT = 0; bannerT = 0; bubbleT = 0; cardT = 0; toastPri = -1; queue.length = 0;
       $('toast').style.opacity = '0'; $('banner').hidden = true; document.body.classList.remove('bannerOn'); $('bubble').hidden = true; $('card').hidden = true;
+      const bh = $('builderHud');
+      if (bh) bh.hidden = true;
+      if (document.body && document.body.dataset) document.body.dataset.builder = 'false';
       placeToast();
     }
 
@@ -348,14 +352,22 @@
       const urgent = !!(cc && !cc.mainDone && cc.main.type === 'contrarreloj' && cc.main.t - cc.t < 10);
       if ($('objective').classList) $('objective').classList.toggle('urgent', urgent);
       set('hudTime', fmtTime(r.t));
+      const prevScore = hudCache.score, prevGems = hudCache.gems;
       set('score', String(r.score));
       set('combo', r.combo >= 2 ? '  ×' + G.mult() + ' COMBO ' + r.combo : '');
       set('gems', String(r.gems));
+      if ($('gemsLabel')) set('gemsLabel', r.gems === 1 ? 'CRISTAL' : 'CRISTALES');
+      if (root.requestAnimationFrame) {
+        if (prevScore !== undefined && r.score > Number(prevScore)) pulseHud('score');
+        if (prevGems !== undefined && r.gems > Number(prevGems)) pulseHud('gems');
+      }
       let life = '';
       for (let i = 0; i < r.maxLives; i++) life += (i < r.lives ? '♥' : '♡') + (i < r.maxLives - 1 ? ' ' : '');
       if (P.shield) life += ' ◈';
       if (P.magnetT > 0) life += ' ✦' + Math.ceil(P.magnetT);
       set('life', life);
+      const lifeEl = $('life');
+      if (lifeEl && lifeEl.classList) lifeEl.classList.toggle('lowLife', r.lives === 1 && !P.dead);
       set('items', r.items.length + '/' + G.world.totalItems);
       setHTML('keyBadge', r.keys.size ? '<span class="key">LLAVE</span>' : '');
       // V58 · Recarga de la orden a las gatitas (texto en el HUD y anillo en el botón).
@@ -363,6 +375,17 @@
       set('catsHud', cmd > 0 ? 'GATAS EN ' + Math.ceil(cmd) + ' s' : 'GATAS LISTAS');
       const btn = document.querySelector('.ctl.cats');
       if (btn) { const k = (Math.round((cmd / max) * 20) / 20).toFixed(2); if (btn.dataset.cd !== k) { btn.dataset.cd = k; btn.style.setProperty('--cd', k); btn.classList.toggle('ready', cmd <= 0); } }
+    }
+    const hudPopTimers = Object.create(null);
+    function pulseHud(id) {
+      const el = $(id);
+      if (!el || !el.classList) return;
+      el.classList.remove('hudPop');
+      if (hudPopTimers[id]) root.clearTimeout(hudPopTimers[id]);
+      root.requestAnimationFrame(() => {
+        el.classList.add('hudPop');
+        hudPopTimers[id] = root.setTimeout(() => el.classList.remove('hudPop'), 280);
+      });
     }
 
     /* ---------- Menú principal ---------- */
@@ -530,7 +553,7 @@
         const rk = ms && ms.trackRanks && ms.trackRanks[tr.id];
         extra = sc ? esc('RÉCORD ' + sc + ' PTS' + (rk ? ' · RANGO ' + rk : '')) : esc(tr.subtitle);
         if (sc) medals = '<span class="tiMedal" title="Pista superada">✓</span>';
-      } else if (M.special && CH && CH.SECTIONS[k]) { name = CH.SECTIONS[k].title; main = 'PERSECUCIÓN'; }
+      } else if (M.id === 'calzada' && CH && CH.SECTIONS[k]) { name = CH.SECTIONS[k].title; main = 'PERSECUCIÓN'; }
       else {
         const ch = def.storyIndex >= 0 ? ST.CHAPTERS[def.storyIndex] : null;
         name = (ch && ch.title) || def.label;

@@ -40,13 +40,13 @@ test('cada fondo nuevo tiene PNG fuente válido y WebP optimizado incluido en la
   }
 });
 
-test('V60.18.0 renueva la versión del juego, los módulos cambiados y la caché PWA', () => {
+test('V60.19.0 renueva la versión del juego, los módulos cambiados y la caché PWA', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Se_Me_Fue_El_Camion.html'), 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.equal(NS.CONFIG.version, '60.18.0');
-  assert.match(sw, /CACHE_PREFIX \+ '60\.18\.0'/);
-  for (const file of ['js/core/config.js', 'js/core/parafalls_roblox.js', 'js/core/game.js', 'js/app/render.js', 'js/app/depth_layers.js', 'js/app/audio.js', 'js/app/ui.js']) {
-    assert.ok(html.includes('<script src="' + file + '?v=60.18.0"></script>'), 'HTML: ' + file);
-    assert.ok(sw.includes('"' + file + '?v=60.18.0"'), 'PWA: ' + file);
+  assert.equal(NS.CONFIG.version, '60.19.0');
+  assert.match(sw, /CACHE_PREFIX \+ '60\.19\.0'/);
+  for (const file of ['js/core/config.js', 'js/app/render.js', 'js/app/chase_render.js', 'js/app/motocross_render.js', 'js/app/audio.js', 'js/app/ui.js']) {
+    assert.ok(html.includes('<script src="' + file + '?v=60.19.0"></script>'), 'HTML: ' + file);
+    assert.ok(sw.includes('"' + file + '?v=60.19.0"'), 'PWA: ' + file);
   }
 });

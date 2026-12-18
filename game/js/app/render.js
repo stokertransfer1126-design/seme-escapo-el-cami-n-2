@@ -3816,6 +3816,9 @@
   function drawGuadalajaraHud(G, T) {
     const D = G.run && G.run.guadalajaraTapatio;
     if (G.missionId !== 'guadalajara' || !D || G.state !== 'playing' || G.room) return;
+    // V60.19 · Evita doble HUD en Barranca Verde y Metro Línea 3 (donde manda drawHuentitanMetroHud).
+    const HM = G.run && G.run.huentitanMetro;
+    if (HM && HM.active && (HM.barranca.scenes.includes(G.tramo) || HM.metro.scenes.includes(G.tramo))) return;
     const W = cw / dpr;
     if (W < 340) return;
     const fiestaOn = D.fiestaT > 0;
@@ -4157,41 +4160,79 @@
 
   function drawHuentitanMetroHud(G, T) {
     const HM = G.run && G.run.huentitanMetro;
-    if (!HM || !HM.active || G.room || G.state === 'menu') return;
+    if (!HM || !HM.active || G.room || G.state !== 'playing') return;
     const si = G.tramo;
     const isB = HM.barranca.scenes.includes(si);
     const isM = HM.metro.scenes.includes(si);
     if (!isB && !isM) return;
 
-    const W = cw, compact = W < 560;
-    const bw = compact ? 182 : 228, bh = compact ? 42 : 46;
-    const bx = Math.round((W - bw) / 2), by = compact ? 52 : 12;
+    const W = cw / dpr;
+    if (W < 320) return;
+    const bannerEl = typeof document !== 'undefined' && document.getElementById ? document.getElementById('banner') : null;
+    const bannerOn = typeof document !== 'undefined' && ((document.body && document.body.classList && document.body.classList.contains('bannerOn')) || !!(bannerEl && !bannerEl.hidden));
+    if (bannerOn) return;
+
+    const compact = W < 740;
+    const bw = compact ? Math.min(W - 28, 274) : 334;
+    const bh = compact ? 44 : 48;
+    const bx = Math.round((W - bw) / 2), by = compact ? 74 : 14;
     ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let callout = '', calloutT = 0, calloutColor = '#fde047';
     if (isB) {
       const B = HM.barranca, on = B.spiritT > 0;
-      fillRR(bx, by, bw, bh, 11, 'rgba(10,28,18,0.82)');
-      ctx.strokeStyle = on ? '#fde047' : 'rgba(110,231,183,0.45)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 11); ctx.stroke();
-      const row = `🔭 ${B.miradoresFound}/${B.miradores.length}  🌵 ${B.pitayasGot}/${B.pitayas.length}  🔔 ${B.totemsRung}/${B.totems.length}${B.streak > 1 ? '  ×' + B.streak : ''}`;
-      text(row, bx + bw / 2, by + 13, compact ? 9.5 : 10.5, '#ecfdf5', 'center', 800);
-      const gx = bx + 12, gy = by + (compact ? 25 : 28), gw = bw - 24, gh = 10;
+      callout = B.callout; calloutT = B.calloutT || 0; calloutColor = B.calloutColor || '#6ee7b7';
+      fillRR(bx, by, bw, bh, 11, on ? 'rgba(18,46,24,0.92)' : 'rgba(10,28,18,0.86)');
+      ctx.strokeStyle = on ? '#fde047' : 'rgba(110,231,183,0.58)'; ctx.lineWidth = on ? 2 : 1.3;
+      rr(bx, by, bw, bh, 11); ctx.stroke();
+      const row = `🔭 ${B.miradoresFound}/${B.miradores.length}   🌵 ${B.pitayasGot}/${B.pitayas.length}   🔔 ${B.totemsRung}/${B.totems.length}${B.streak > 1 ? '   ×' + B.streak : ''}`;
+      text(row, bx + bw / 2, by + (compact ? 14 : 16), compact ? 9.6 : 11, on ? '#fef9c3' : '#ecfdf5', 'center', 900);
+      const gx = bx + 12, gy = by + (compact ? 26 : 29), gw = bw - 24, gh = 10;
       fillRR(gx, gy, gw, gh, 5, 'rgba(255,255,255,0.16)');
       const frac = on ? Math.max(0, Math.min(1, B.spiritT / 9)) : Math.max(0, Math.min(1, B.charge / 100));
       if (frac > 0.01) fillRR(gx, gy, Math.max(6, gw * frac), gh, 5, on ? '#fde047' : '#34d399');
-      text(on ? '★ ¡ESPÍRITU BARRANCA ×2! ★' : '🌿 ESPÍRITU DE LA BARRANCA', bx + bw / 2, gy + 5.2, 7.5, on || frac > 0.68 ? '#062012' : '#ecfdf5', 'center', 900);
+      const lbl = on ? '★ ¡ESPÍRITU BARRANCA ×2! ★' : '🌿 ESPÍRITU DE LA BARRANCA';
+      const darkLabel = on || frac > 0.68;
+      if (!darkLabel) {
+        ctx.font = '900 7.6px system-ui,-apple-system,Segoe UI,sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(6,24,14,0.92)';
+        ctx.strokeText(lbl, bx + bw / 2, gy + 5.2);
+      }
+      text(lbl, bx + bw / 2, gy + 5.2, 7.6, darkLabel ? '#062012' : '#ecfdf5', 'center', 900);
     } else if (isM) {
       const M = HM.metro, on = M.expressT > 0;
-      fillRR(bx, by, bw, bh, 11, 'rgba(8,18,34,0.84)');
-      ctx.strokeStyle = on ? '#facc15' : 'rgba(56,189,248,0.5)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 11); ctx.stroke();
-      const row = `🎫 ${M.turnstilesPassed}/${M.turnstiles.length}  🚦 ${M.signalsFlipped}/${M.signals.length}  💳 ${M.ticketsGot}/${M.tickets.length}${M.streak > 1 ? '  ×' + M.streak : ''}`;
-      text(row, bx + bw / 2, by + 13, compact ? 9.5 : 10.5, '#e0f2fe', 'center', 800);
-      const gx = bx + 12, gy = by + (compact ? 25 : 28), gw = bw - 24, gh = 10;
+      callout = M.callout; calloutT = M.calloutT || 0; calloutColor = M.calloutColor || '#7dd3fc';
+      fillRR(bx, by, bw, bh, 11, on ? 'rgba(14,34,62,0.92)' : 'rgba(8,18,34,0.88)');
+      ctx.strokeStyle = on ? '#facc15' : 'rgba(56,189,248,0.6)'; ctx.lineWidth = on ? 2 : 1.3;
+      rr(bx, by, bw, bh, 11); ctx.stroke();
+      const row = `🎫 ${M.turnstilesPassed}/${M.turnstiles.length}   🚦 ${M.signalsFlipped}/${M.signals.length}   💳 ${M.ticketsGot}/${M.tickets.length}${M.streak > 1 ? '   ×' + M.streak : ''}`;
+      text(row, bx + bw / 2, by + (compact ? 14 : 16), compact ? 9.6 : 11, on ? '#fef9c3' : '#e0f2fe', 'center', 900);
+      const gx = bx + 12, gy = by + (compact ? 26 : 29), gw = bw - 24, gh = 10;
       fillRR(gx, gy, gw, gh, 5, 'rgba(255,255,255,0.16)');
       const frac = on ? Math.max(0, Math.min(1, M.expressT / 9)) : Math.max(0, Math.min(1, M.charge / 100));
       if (frac > 0.01) fillRR(gx, gy, Math.max(6, gw * frac), gh, 5, on ? '#facc15' : '#38bdf8');
-      text(on ? '★ ¡TREN EXPRÉS L3 ×2! ★' : '🚇 TREN EXPRÉS LÍNEA 3', bx + bw / 2, gy + 5.2, 7.5, on || frac > 0.68 ? '#071829' : '#e0f2fe', 'center', 900);
+      const lbl = on ? '★ ¡TREN EXPRÉS L3 ×2! ★' : '🚇 TREN EXPRÉS LÍNEA 3';
+      const darkLabel = on || frac > 0.68;
+      if (!darkLabel) {
+        ctx.font = '900 7.6px system-ui,-apple-system,Segoe UI,sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(6,16,30,0.92)';
+        ctx.strokeText(lbl, bx + bw / 2, gy + 5.2);
+      }
+      text(lbl, bx + bw / 2, gy + 5.2, 7.6, darkLabel ? '#071829' : '#e0f2fe', 'center', 900);
+    }
+    if (callout && calloutT > 0) {
+      const a = Math.min(1, calloutT / 0.45);
+      const cy = by + bh + 22;
+      ctx.globalAlpha = a;
+      ctx.font = '900 ' + (compact ? 11.5 : 13.5) + 'px system-ui,-apple-system,Segoe UI,sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,12,24,0.9)';
+      ctx.strokeText(callout, W / 2, cy);
+      ctx.fillStyle = calloutColor;
+      ctx.fillText(callout, W / 2, cy);
+      ctx.globalAlpha = 1;
     }
     ctx.restore();
   }
@@ -4538,9 +4579,10 @@
         text('!', x, y + 5, 14, '#2c1704');
       }
       const cueX = Math.max(V.x1 + 78, Math.min(mid, V.x2 - 78));
-      fillRR(cueX - 74, y - 28, 148, 22, 6, '#5e2315', 0.96);
-      ctx.save(); ctx.strokeStyle = '#ffcb6b'; ctx.lineWidth = 1.5; ctx.strokeRect(cueX - 73, y - 27, 146, 20); ctx.restore();
-      text('TREN L3 · ' + remain.toFixed(1) + ' s ' + (h.dir > 0 ? '→' : '←'), cueX, y - 13, 10, '#fff5cc', 'center', 700);
+      const cueY = Math.max(V.y1 + 128, y - 28);
+      fillRR(cueX - 74, cueY, 148, 22, 6, '#5e2315', 0.96);
+      ctx.save(); ctx.strokeStyle = '#ffcb6b'; ctx.lineWidth = 1.5; ctx.strokeRect(cueX - 73, cueY + 1, 146, 20); ctx.restore();
+      text('TREN L3 · ' + remain.toFixed(1) + ' s ' + (h.dir > 0 ? '→' : '←'), cueX, cueY + 15, 10, '#fff5cc', 'center', 700);
     } else if (pass) {
       const x = h.x, w = h.length, ht = h.height, left = x - w / 2, top = h.y - ht / 2;
       const tail = h.dir > 0 ? left : left + w, front = h.dir > 0 ? left + w : left;
@@ -6322,6 +6364,262 @@
     }
   }
 
+  /* V60.19 · Edición Premium: estelas de dash/fiebre, números flotantes de combate/cristales,
+     barra cinemática universal de jefes (con drenaje blanco retardado) y post-procesado sutil en pantalla.
+     100 % capa visual: nunca modifica física ni estado de simulación (cero deriva en replays). */
+  const PFX = {
+    runRef: null,
+    lastT: 0,
+    prevScore: 0,
+    prevGems: 0,
+    prevCombo: 0,
+    prevLives: 0,
+    prevShield: false,
+    popups: [],
+    afterimages: [],
+    lastGhostT: -9,
+    bossTrailId: null,
+    bossTrailHp: 0
+  };
+  function activeFeverInfo(P) {
+    if (!P || P.dead) return null;
+    if (P.hyperBlox) return { col: '#ffe566', col2: '#78f5ff', label: 'HYPER BLOX' };
+    if (P.supernova) return { col: '#ffd84d', col2: '#d97aff', label: 'SUPERNOVA' };
+    if (P.recreo) return { col: '#ff5fa2', col2: '#ffd84d', label: 'RECREO' };
+    if (P.fiestaTapatia) return { col: '#c084fc', col2: '#ffd84d', label: 'FIESTA TAPATÍA' };
+    if (P.mareaPoseidon) return { col: '#38bdf8', col2: '#fde047', label: 'MAREA' };
+    if (P.espirituBarranca) return { col: '#34d399', col2: '#fde047', label: 'BARRANCA' };
+    if (P.trenExpres) return { col: '#38bdf8', col2: '#facc15', label: 'TREN EXPRÉS' };
+    return null;
+  }
+  function pushPopup(x, y, label, col, big) {
+    if (PFX.popups.length >= 16) PFX.popups.shift();
+    PFX.popups.push({ x, y, label, col, big: !!big, age: 0, dur: big ? 1.12 : 0.85, vx: (Math.random() - 0.5) * 18 });
+  }
+  function updatePremiumFx(G, T) {
+    const r = G.run, P = G.P;
+    if (!r || !P) return;
+    if (PFX.runRef !== r) {
+      PFX.runRef = r;
+      PFX.lastT = T;
+      PFX.prevScore = r.score | 0;
+      PFX.prevGems = r.gems | 0;
+      PFX.prevCombo = r.combo | 0;
+      PFX.prevLives = r.lives | 0;
+      PFX.prevShield = !!P.shield;
+      PFX.popups.length = 0;
+      PFX.afterimages.length = 0;
+      PFX.lastGhostT = -9;
+      PFX.bossTrailId = null;
+      PFX.bossTrailHp = 0;
+      return;
+    }
+    const dt = Math.max(0, Math.min(0.06, T - PFX.lastT));
+    PFX.lastT = T;
+    if (G.state === 'playing' && !P.dead) {
+      const dGems = (r.gems | 0) - PFX.prevGems;
+      const dScore = (r.score | 0) - PFX.prevScore;
+      const dLives = (r.lives | 0) - PFX.prevLives;
+      if (dGems > 0) pushPopup(P.x + (Math.random() - 0.5) * 14, P.y - P.h * 0.65, '+' + dGems + ' ◆', '#7ef2ff', false);
+      else if (dScore >= 80) pushPopup(P.x + (Math.random() - 0.5) * 18, P.y - P.h * 0.72, '+' + dScore, dScore >= 250 ? '#ffe566' : '#fff3c4', dScore >= 250);
+      if ((r.combo | 0) > PFX.prevCombo && (r.combo === 3 || r.combo === 5 || r.combo === 8 || (r.combo >= 10 && r.combo % 5 === 0))) {
+        pushPopup(P.x, P.y - P.h - 14, '¡COMBO ×' + G.mult() + '!', '#d9ff65', true);
+      }
+      if (dLives > 0) pushPopup(P.x, P.y - P.h - 10, '♥ +' + dLives + ' VIDA', '#ff82a9', true);
+      if (P.shield && !PFX.prevShield) pushPopup(P.x, P.y - P.h - 10, '◈ ¡ESCUDO!', '#69f0e8', true);
+
+      // Estela de velocidad durante dash, patada rápida o modos especiales (Fever)
+      const fever = activeFeverInfo(P);
+      const speed = Math.hypot(P.vx || 0, P.vy || 0);
+      const fastTrail = (P.dashT > 0) || (P.kickT > 0.08 && speed > 170) || (fever && speed > 210);
+      if (fastTrail && qScale >= 0.65 && T - PFX.lastGhostT >= (P.dashT > 0 ? 0.024 : 0.048)) {
+        PFX.lastGhostT = T;
+        if (PFX.afterimages.length >= 12) PFX.afterimages.shift();
+        PFX.afterimages.push({
+          x: P.x, y: P.y, w: P.w || 28, h: P.h || 46, face: P.face || 1,
+          age: 0, dur: P.dashT > 0 ? 0.24 : 0.20,
+          col: fever ? fever.col : P.dashT > 0 ? '#69f0ff' : '#ffd866'
+        });
+      }
+    }
+    PFX.prevScore = r.score | 0;
+    PFX.prevGems = r.gems | 0;
+    PFX.prevCombo = r.combo | 0;
+    PFX.prevLives = r.lives | 0;
+    PFX.prevShield = !!P.shield;
+
+    for (let i = PFX.popups.length - 1; i >= 0; i--) {
+      const p = PFX.popups[i];
+      p.age += dt;
+      p.y -= (p.big ? 46 : 36) * dt;
+      p.x += p.vx * dt;
+      if (p.age >= p.dur) PFX.popups.splice(i, 1);
+    }
+    for (let i = PFX.afterimages.length - 1; i >= 0; i--) {
+      PFX.afterimages[i].age += dt;
+      if (PFX.afterimages[i].age >= PFX.afterimages[i].dur) PFX.afterimages.splice(i, 1);
+    }
+  }
+  function drawPlayerAfterimages(G, T) {
+    if (!PFX.afterimages.length || qScale < 0.65) return;
+    ctx.save();
+    for (const g of PFX.afterimages) {
+      const f = 1 - g.age / g.dur;
+      if (f <= 0) continue;
+      const a = f * 0.42;
+      const r = g.w * 0.56 * (0.86 + f * 0.14);
+      const gr = ctx.createRadialGradient(g.x, g.y - 4, 2, g.x, g.y - 4, g.h * 0.72);
+      gr.addColorStop(0, hexA(g.col, a));
+      gr.addColorStop(0.6, hexA(g.col, a * 0.45));
+      gr.addColorStop(1, hexA(g.col, 0));
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.ellipse(g.x, g.y - 3, r * 1.15, g.h * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      line(g.x - g.face * 4, g.y - 10, g.x - g.face * (18 + f * 18), g.y - 10, g.col, a * 0.9, 2.2);
+      line(g.x - g.face * 2, g.y + 4, g.x - g.face * (14 + f * 14), g.y + 4, '#ffffff', a * 0.7, 1.5);
+    }
+    ctx.restore();
+  }
+  function drawFloatingPopups(G, T) {
+    if (!PFX.popups.length) return;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const p of PFX.popups) {
+      const frac = p.age / p.dur;
+      const pop = frac < 0.16 ? 0.72 + (frac / 0.16) * 0.42 : frac < 0.32 ? 1.14 - ((frac - 0.16) / 0.16) * 0.14 : 1;
+      const alpha = frac > 0.65 ? Math.max(0, 1 - (frac - 0.65) / 0.35) : 1;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(pop, pop);
+      ctx.globalAlpha = alpha;
+      const sz = p.big ? 13.5 : 11.5;
+      ctx.font = '900 ' + sz + 'px system-ui,-apple-system,Segoe UI,sans-serif';
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = 'rgba(6,10,20,0.92)';
+      ctx.strokeText(p.label, 0, 0);
+      ctx.fillStyle = p.col;
+      ctx.fillText(p.label, 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  function drawUniversalBossHud(G, T) {
+    if (G.state !== 'playing' || !G.world || !G.P) return;
+    const W = cw / dpr, H = ch / dpr;
+    if (W < 300 || H < 260) return;
+    const P = G.P;
+    let boss = null, bestD = Infinity;
+    for (const f of G.world.foes) {
+      if (!f.isBoss || f.dead || f.region !== G.region) continue;
+      if (f.kind === 'poseidon') continue; // Poseidón ya usa su medidor dedicado #poseidonMeter
+      const dy = Math.abs(f.y - P.y);
+      if (dy < G.view.h * 0.78 && dy < bestD) { bestD = dy; boss = f; }
+    }
+    if (!boss || !boss.maxHp) { PFX.bossTrailId = null; return; }
+    if (PFX.bossTrailId !== boss.id) { PFX.bossTrailId = boss.id; PFX.bossTrailHp = boss.hp; }
+    else if (PFX.bossTrailHp > boss.hp) PFX.bossTrailHp = Math.max(boss.hp, PFX.bossTrailHp - Math.max(0.03, (PFX.bossTrailHp - boss.hp) * 0.12));
+    else PFX.bossTrailHp = boss.hp;
+
+    const compact = W < 640;
+    const bw = Math.min(W - (compact ? 36 : 120), compact ? 310 : 410);
+    const bh = compact ? 38 : 42;
+    const bx = Math.round((W - bw) / 2);
+    const by = Math.round(H - bh - (compact ? 94 : 22));
+    const enraged = boss.enraged || boss.hp <= boss.maxHp * 0.45;
+    const frac = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
+    const trailFrac = Math.max(frac, Math.min(1, PFX.bossTrailHp / boss.maxHp));
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fillRR(bx, by, bw, bh, 11, 'rgba(14,10,24,0.88)');
+    const rimPulse = enraged ? 0.65 + 0.35 * Math.sin(T * 10) : 0.72;
+    ctx.strokeStyle = enraged ? hexA('#ff5d73', rimPulse) : 'rgba(255,196,102,0.58)';
+    ctx.lineWidth = enraged ? 2 : 1.4;
+    rr(bx, by, bw, bh, 11); ctx.stroke();
+
+    const name = String(boss.bossName || 'JEFE').toUpperCase();
+    const cue = boss.state === 'dizzy' ? '¡ATURDIDO · ATACA!' : (boss.state === 'windup' || boss.state === 'aim' || boss.state === 'charge' || boss.state === 'shout') ? '¡ESQUIVA!' : enraged ? 'FASE II' : '';
+    text(name, bx + 12, by + (compact ? 12 : 13), compact ? 9.5 : 10.5, '#fff4dc', 'left', 900);
+    if (cue) {
+      const cueCol = boss.state === 'dizzy' ? '#ffe566' : '#ff8090';
+      text(cue, bx + bw - 48, by + (compact ? 12 : 13), compact ? 8.5 : 9.5, cueCol, 'right', 900);
+    }
+    text(boss.hp + '/' + boss.maxHp, bx + bw - 12, by + (compact ? 12 : 13), compact ? 9 : 10, '#f5d0d8', 'right', 900);
+
+    const gx = bx + 12, gy = by + (compact ? 22 : 25), gw = bw - 24, gh = 9;
+    fillRR(gx, gy, gw, gh, 5, 'rgba(255,255,255,0.14)');
+    if (trailFrac > frac + 0.004) fillRR(gx, gy, Math.max(4, gw * trailFrac), gh, 5, 'rgba(255,244,214,0.78)');
+    if (frac > 0) {
+      const grad = ctx.createLinearGradient(gx, gy, gx + gw, gy);
+      if (enraged) { grad.addColorStop(0, '#ff2e54'); grad.addColorStop(1, '#ffb347'); }
+      else { grad.addColorStop(0, '#e11d48'); grad.addColorStop(0.65, '#f97316'); grad.addColorStop(1, '#fde047'); }
+      ctx.fillStyle = grad;
+      rr(gx, gy, Math.max(6, gw * frac), gh, 5); ctx.fill();
+      fillRR(gx + 2, gy + 1.5, Math.max(2, gw * frac - 4), 2.5, 2, 'rgba(255,255,255,0.34)');
+    }
+    if (boss.maxHp <= 16) {
+      ctx.fillStyle = 'rgba(10,8,20,0.42)';
+      for (let i = 1; i < boss.maxHp; i++) ctx.fillRect(gx + (gw * i) / boss.maxHp - 0.6, gy, 1.2, gh);
+    }
+    ctx.restore();
+  }
+  function drawPremiumPostFx(G, T) {
+    if (G.state === 'menu' || !G.P || !G.run) return;
+    const W = cw / dpr, H = ch / dpr;
+    const P = G.P, fever = activeFeverInfo(P);
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // 1. Viñeta atmosférica cinematográfica suave (enmarca la escena sin oscurecer el centro).
+    if (qScale >= 0.72) {
+      const vg = ctx.createRadialGradient(W * 0.5, H * 0.48, Math.min(W, H) * 0.36, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.58);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(0.75, 'rgba(4,8,18,0.06)');
+      vg.addColorStop(1, 'rgba(4,8,18,0.28)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, W, H);
+    }
+    // 2. Líneas de velocidad periféricas en dash o caída rápida.
+    const fast = !P.dead && (P.dashT > 0 || (P.vy || 0) > 540 || Math.abs(P.vx || 0) > 460);
+    if (fast && qScale >= 0.7 && ropt.shake > 0) {
+      const dir = P.dashT > 0 ? (P.face || 1) : 0;
+      ctx.strokeStyle = fever ? hexA(fever.col, 0.24) : 'rgba(220,248,255,0.22)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const edge = i % 2 === 0 ? 18 + (i * 19) % 52 : W - 18 - (i * 19) % 52;
+        const yy = ((i * 97 + T * 420) % (H - 80)) + 40;
+        const len = 26 + (i % 3) * 16;
+        if (dir) { ctx.moveTo(edge, yy); ctx.lineTo(edge - dir * len, yy); }
+        else { ctx.moveTo(edge, yy); ctx.lineTo(edge, yy - len * 1.1); }
+      }
+      ctx.stroke();
+    }
+    // 3. Aura radiante de borde en modos especiales (Recreo, Fiesta, Marea, Supernova, Hyper Blox, Barranca, Metro L3).
+    if (fever) {
+      const pulse = 0.55 + 0.45 * Math.sin(T * 7.5);
+      const edgeW = Math.max(16, Math.min(34, W * 0.028));
+      const gL = ctx.createLinearGradient(0, 0, edgeW, 0);
+      gL.addColorStop(0, hexA(fever.col, 0.26 * pulse)); gL.addColorStop(1, hexA(fever.col, 0));
+      ctx.fillStyle = gL; ctx.fillRect(0, 0, edgeW, H);
+      const gR = ctx.createLinearGradient(W, 0, W - edgeW, 0);
+      gR.addColorStop(0, hexA(fever.col2, 0.26 * pulse)); gR.addColorStop(1, hexA(fever.col2, 0));
+      ctx.fillStyle = gR; ctx.fillRect(W - edgeW, 0, edgeW, H);
+    }
+    // 4. Pulso sutil de vida baja (1 corazón): alerta táctil sin tapar la acción.
+    if (G.state === 'playing' && G.run.lives === 1 && !P.dead) {
+      const beat = Math.pow(0.5 + 0.5 * Math.sin(T * 5.2), 2);
+      const lg = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.34, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.56);
+      lg.addColorStop(0, 'rgba(255,35,70,0)');
+      lg.addColorStop(0.76, 'rgba(255,35,70,' + (0.04 + beat * 0.06).toFixed(3) + ')');
+      lg.addColorStop(1, 'rgba(220,20,55,' + (0.14 + beat * 0.16).toFixed(3) + ')');
+      ctx.fillStyle = lg;
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
+  }
+
   function draw(G, T) {
     frameNumber++;
     if (frameNumber % 90 === 0) {
@@ -6333,6 +6631,7 @@
     ctx.fillStyle = '#101725';
     ctx.fillRect(0, 0, cw, ch);
     if (!G.world || !G.P) return;
+    updatePremiumFx(G, T);
     const v = G.view, k0 = dpr * v.zoom;
     const shake = G.shakeT > 0 ? Math.sin(G.shakeT * 90) * G.shakeT * 16 * ropt.shake : 0;
     // Redondeo a píxel físico de la cámara: evita el temblor de subpíxel en el fondo pintado.
@@ -6411,21 +6710,25 @@
     }
     drawFoes(G, V, T);
     drawCompanions(G, T);
+    drawPlayerAfterimages(G, T);
     drawPlayer(G, T);
     drawWaters(G, V, true);
     drawWaterFx(G, V);
     drawParticles(G, V);
+    drawFloatingPopups(G, T);
     drawAbyssMatter(G,V,T,true);
     drawSchoolAtmosphere(G,V,T);
     if (s25 && !G.room) drawSchoolNear(G, V, T);
     if (DL) DL.draw(ctx, G, V, T, 'front', dlo);   // V60.3: primer plano (se apaga cerca del centro de la pantalla)
     drawContractFx(G, T, WM);
+    drawPremiumPostFx(G, T);
     drawParafallsHud(G, T);
     drawEspacialHud(G, T);
     drawEscuelaHud(G, T);
     drawGuadalajaraHud(G, T);
     drawSubmarinoHud(G, T);
     drawHuentitanMetroHud(G, T);
+    drawUniversalBossHud(G, T);
     if (debug) drawDebug(G);
     if (G.transition) {
       const tr = G.transition, a = 1 - Math.abs(tr.t / tr.dur - 0.45) / 0.45;

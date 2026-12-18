@@ -101,9 +101,9 @@ test('UI integra la tarjeta de Pista de Cross, pausa y resultados junto con las 
   const renderSrc = fs.readFileSync(path.join(ROOT, 'js/app/render.js'), 'utf8');
   const mxRenderSrc = fs.readFileSync(path.join(ROOT, 'js/app/motocross_render.js'), 'utf8');
   assert.ok(html.includes('js/core/motocross.js?v=60.9.0'));
-  assert.ok(html.includes('js/app/motocross_render.js?v=60.9.0'));
+  assert.ok(html.includes('js/app/motocross_render.js?v=60.19.0'));
   assert.ok(sw.includes('"js/core/motocross.js?v=60.9.0"'));
-  assert.ok(sw.includes('"js/app/motocross_render.js?v=60.9.0"'));
+  assert.ok(sw.includes('"js/app/motocross_render.js?v=60.19.0"'));
   assert.match(main, /if \(mission === 'motocross'\) \{ startCross/);
   assert.match(main, /captureCross\(cross\)/);
   assert.match(main, /applyCross\(cross/);

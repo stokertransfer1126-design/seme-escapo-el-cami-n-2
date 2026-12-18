@@ -1067,6 +1067,18 @@
       g.addColorStop(0.85, 'rgba(0,0,0,0)'); g.addColorStop(1, on ? 'rgba(40,90,255,0.22)' : 'rgba(255,40,60,0.22)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, L.W, L.H);
     }
+    // V60.19 · Viñeta nocturna cinematográfica y pulso de daño crítico (1 corazón).
+    {
+      const vg = ctx.createRadialGradient(L.W * 0.5, L.H * 0.5, Math.min(L.W, L.H) * 0.36, L.W * 0.5, L.H * 0.5, Math.hypot(L.W, L.H) * 0.58);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,6,16,0.28)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, L.W, L.H);
+    }
+    if (S.state === 'playing' && S.P.hp <= 1) {
+      const beat = Math.pow(0.5 + 0.5 * Math.sin(T * 5.6), 2);
+      const lg = ctx.createRadialGradient(L.W * 0.5, L.H * 0.5, Math.min(L.W, L.H) * 0.32, L.W * 0.5, L.H * 0.5, Math.hypot(L.W, L.H) * 0.56);
+      lg.addColorStop(0, 'rgba(255,35,70,0)'); lg.addColorStop(1, 'rgba(220,20,55,' + (0.15 + beat * 0.16).toFixed(3) + ')');
+      ctx.fillStyle = lg; ctx.fillRect(0, 0, L.W, L.H);
+    }
     if (S.state === 'playing') bossCard(S, L, dtR);
     if (S.state !== 'finale' || (S.finale && S.finale.t < 1)) hud(S, L, T);
     // Final: la imagen se funde a blanco mientras el camión cae hacia la presa.

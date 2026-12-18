@@ -1,3 +1,19 @@
+# V60.19.0 · Edición Premium Completa (Game Feel AAA, Audio Masterizado, HUD/Menú Pro y ZIP Optimizado)
+
+- **Correcciones críticas de QA (P1 / P2 / P3):**
+  - **Sin HUDs encimados en Guadalajara (`js/app/render.js`):** `drawGuadalajaraHud` cede limpiamente en *Barranca Verde* y *Metro Línea 3*, `drawHuentitanMetroHud` corrige su escala HiDPI (`cw / dpr` con `setTransform(dpr, …)`), respeta el cartel de capítulo (`bannerOn`) y dibuja avisos flotantes con contorno; además el aviso `TREN L3` se sujeta debajo de la franja del HUD superior para no solaparse.
+  - **Estabilidad en niveles especiales y limpieza de HUD (`js/core/world.js`, `js/app/ui.js`):** `world.js` garantiza `chapter.title` válido para *Barranca de Huentitán* y *Metro Línea 3* (corrigiendo el `TypeError` al entrar), `paintStops` muestra las misiones reales de ambos niveles y `clearOverlays()` oculta `#builderHud` al cambiar de Parafalls a *Pista de Cross*, *La Calzada* o al menú.
+  - **Cinemática y pluralización limpias (`js/app/ui.js`, `Se_Me_Fue_El_Camion.html`):** `CINEMATIC[2]` apunta al WebP precargado (`terminal_guadalajara_amanecer.webp`) y el HUD alterna dinámicamente entre `1 CRISTAL` y `N CRISTALES`.
+- **Game Feel y Pulido Visual Premium (100 % capa visual, cero deriva en replays):**
+  - **Estelas de velocidad (`drawPlayerAfterimages`):** siluetas luminosas y trazos de movimiento detrás de Sofía en *dash*, patadas rápidas y modos especiales (*Fever*).
+  - **Números y logros flotantes (`drawFloatingPopups`):** popups animados con contorno sobre la acción (`+1 ◆`, `+N`, `¡COMBO ×N!`, `♥ +1 VIDA`, `◈ ¡ESCUDO!`).
+  - **Barra cinemática universal de jefes (`drawUniversalBossHud`):** medidor inferior con nombre del jefe, drenaje blanco retardado al golpearlo, muescas de HP, brillo de Fase II y pista de combate en vivo (`¡ATURDIDO · ATACA!` / `¡ESQUIVA!`) para todos los jefes (sin duplicar `#poseidonMeter`).
+  - **Post-procesado sutil (`drawPremiumPostFx`, `js/app/motocross_render.js`, `js/app/chase_render.js`):** viñeta cinematográfica suave, aura lateral radiante en modos *Fever*, líneas periféricas de velocidad (dash, caída rápida y nitro en *Pista de Cross*) y pulso carmesí en bordes al quedar con `1 ♥`.
+- **Interfaz, Menú Móvil y Audio Masterizado (`css/v60_pro.css`, `js/app/audio.js`):**
+  - **HUD de vidrio pulido y móvil vertical:** `#hud .pill` con brillo superior, animación `.hudPop` al sumar puntos/cristales, pulso `.lowLife`, controles táctiles discretos en escritorio con ratón y botón **`JUGAR`** fijo (`position: sticky`) en teléfonos verticales.
+  - **Masterización Web Audio (`masterOut`):** bus compresor/limitador (`DynamicsCompressorNode`) que evita saturación al superponer música y varios SFX, racha musical pentatónica al juntar cristales seguidos y nuevos micro-SFX (`uiHover`, `comboUp`, `bossPhase`, `lowHealth`).
+- **Distribución ZIP optimizada:** empaquetado limpio sin archivos de desarrollo ni PNGs fuente duplicados con versión WebP (~53 MB ahorrados, `0` recursos faltantes en `sw.js`).
+
 # V60.18.0 · Mejora Completa Nivel por Nivel (Sin Cortes Cielo→Azoteas, Arquitectura Propia) + Roblox Completo
 
 - **Puentes arquitectónicos y atmosféricos entre tramos de Guadalajara (`js/app/render.js`):**

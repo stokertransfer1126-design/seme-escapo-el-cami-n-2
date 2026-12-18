@@ -405,3 +405,46 @@ body.keysOn #touch{opacity:0!important;visibility:hidden!important;transition:op
   #result .resultActions:has(#rollCredits:not([hidden])) #rollCredits{grid-column:auto}
   #result .resultActions:has(#rollCredits:not([hidden])) .primary:not(#rollCredits){margin-top:0}
 }
+
+/* ================= V60.19 · EDICIÓN PREMIUM (HUD, MENÚ, MÓVIL VERTICAL Y PANELES) ================= */
+#hud .pill{background:linear-gradient(155deg,#0d1a2ee6,#08111ee0);border:1px solid #ffffff26;
+  box-shadow:0 8px 24px #00000052,inset 0 1px 0 #ffffff24;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  font-variant-numeric:tabular-nums}
+#hud .hudWorld{letter-spacing:.14em;text-shadow:0 1px 4px #000a}
+#hud .routeTrack{background:#ffffff1c;box-shadow:inset 0 1px 2px #0008;overflow:hidden}
+#hud #routeFill{background:linear-gradient(90deg,#ffd166,#7ef2ff);box-shadow:0 0 10px #7ef2ff88;transition:width .24s ease-out}
+#hud #score,#hud #gems{display:inline-block;transition:transform .16s ease,color .16s ease}
+#hud #score.hudPop,#hud #gems.hudPop{animation:v60HudPop .28s cubic-bezier(.2,1.4,.4,1) both}
+#hud #life.lowLife{color:#ff5b77;text-shadow:0 0 12px #ff3355cc;animation:v60LowLife .95s ease-in-out infinite}
+#hud #pause{border:1px solid #ffffff2b;box-shadow:0 6px 18px #00000055,inset 0 1px 0 #ffffff24;transition:transform .12s ease,border-color .14s ease,background .14s ease}
+#hud #pause:hover{transform:translateY(-1px);border-color:#ffd166aa}
+#hud #pause:active{transform:translateY(1px)}
+@keyframes v60HudPop{0%{transform:scale(1)}45%{transform:scale(1.24);color:#fff7b2}100%{transform:scale(1)}}
+@keyframes v60LowLife{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.68;transform:scale(1.06)}}
+
+/* Brillo sutil en tarjeta seleccionada y tarjetas de paneles premium */
+#menu #missions .mission.sel::before{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(125deg,#ffffff26 0%,transparent 38%,transparent 68%,color-mix(in srgb,var(--cardAccent,#ffd580) 20%,transparent) 100%)}
+#pausePanel.panel,#result.panel,#shopPanel.panel,#optionsPanel.panel,#guide.panel{
+  box-shadow:0 24px 68px #020612cc,inset 0 1px 0 #ffffff22}
+#result #resultStars{animation:v60StarPop .48s cubic-bezier(.18,1.35,.4,1) both;text-shadow:0 0 22px #ffd16688}
+@keyframes v60StarPop{from{opacity:0;transform:scale(.76) translateY(6px)}to{opacity:1;transform:none}}
+
+/* En móvil vertical (portrait), JUGAR queda siempre accesible como botón fijo en la tarjeta de juego */
+@media(orientation:portrait){
+  #menu #missions .mission{padding:7px 9px;min-height:54px}
+  #menu .worldHero{min-height:106px;padding:10px 12px}
+  #menu #start{position:sticky;bottom:max(8px,env(safe-area-inset-bottom));z-index:8;
+    box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 50%,#000),0 10px 28px #000000cc,0 0 0 1px #ffffff2a}
+}
+
+/* En escritorio con ratón/teclado, los controles táctiles arrancan discretos hasta pasar el cursor o tocar */
+@media(hover:hover) and (pointer:fine){
+  body:not(.keysOn):not(.padOn) #touch{opacity:.42;transition:opacity .22s ease}
+  body:not(.keysOn):not(.padOn) #touch:hover{opacity:.92}
+}
+
+@media(prefers-reduced-motion:reduce){
+  #hud #score.hudPop,#hud #gems.hudPop,#hud #life.lowLife,#result #resultStars{animation:none!important}
+}
+

@@ -99,7 +99,9 @@
         theme: def.theme, roomTheme: def.room, map: m, scale: S, x0: -drawW / 2, drawW, drawH, startY: y, endY: y + drawH,
         skin: def.skin || (def.theme === 'escuela' ? 'concrete' : 'stone_rocks'), artPainted: def.art === 'painted', bg: def.bg || null,
         sideWidth, parallax: def.parallax || null, gravity: def.gravity || 1,
-        storyIndex: def.storyIndex ?? i, chapter: ST.CHAPTERS[def.storyIndex ?? i], surfaces: [], stairs: [], movers: [], crumbles: [], belts: [], bouncers: [],
+        storyIndex: def.storyIndex ?? i,
+        chapter: ST.CHAPTERS[def.storyIndex ?? i] || { title: def.label || ('TRAMO ' + (i + 1)), line: def.subtitle || '', driver: '' },
+        surfaces: [], stairs: [], movers: [], crumbles: [], belts: [], bouncers: [],
         zips: [], mids: [], side: { '-1': [], '1': [] }
       });
       y += drawH;

@@ -82,9 +82,9 @@ test('V60.18.0: plano fantasma, pista HUD de construcción, SFX blockBreak, resu
   assert.ok(ui.includes("ob.blocksBuilt ? ' · Bloques ' + ob.blocksBuilt : ''"));
   assert.ok(render.includes('Plano fantasma de construcción Roblox'));
   assert.ok(render.includes('CONSTRUIR BLOQUE ROBLOX'));
-  assert.equal(NS.CONFIG.version, '60.18.0');
-  assert.match(sw, /CACHE_PREFIX \+ '60\.18\.0'/);
-  for (const mod of ['js/core/config.js', 'js/core/parafalls_roblox.js', 'js/core/game.js', 'js/app/render.js', 'js/app/depth_layers.js', 'js/app/audio.js', 'js/app/ui.js']) {
+  const ver = NS.CONFIG.version;
+  assert.ok(sw.includes("CACHE_PREFIX + '" + ver + "'"), 'CACHE sincronizado con config.js');
+  for (const mod of ['js/core/parafalls_roblox.js', 'js/core/game.js', 'js/app/depth_layers.js']) {
     assert.ok(html.includes(mod + '?v=60.18.0'), 'HTML v=60.18.0: ' + mod);
     assert.ok(sw.includes(mod + '?v=60.18.0'), 'SW v=60.18.0: ' + mod);
   }

@@ -661,6 +661,36 @@
     drawFx(S, sx, sy, k);
     drawBike(S, TR, sx, sy, k, T);
 
+    // V60.19 · Líneas de velocidad en nitro/vuelo rápido, viñeta cinematográfica y pulso de vida baja.
+    if ((P.boostT > 0 || P.vx > 520) && P.crashT <= 0 && shakeMul > 0) {
+      ctx.save();
+      ctx.strokeStyle = P.boostT > 0 ? 'rgba(255,232,140,0.34)' : 'rgba(255,255,255,0.20)';
+      ctx.lineWidth = P.boostT > 0 ? 2.2 : 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < 14; i++) {
+        const syLine = ((i * 67 + T * 90) % (H - 40)) + 20;
+        const len = (P.boostT > 0 ? 64 : 40) + (i % 4) * 18;
+        const sxLine = W - (((i * 193 + T * (P.boostT > 0 ? 1500 : 950)) % (W + 180)) - 90);
+        if (Math.abs(syLine - H * 0.5) < H * 0.22 && sxLine > W * 0.25 && sxLine < W * 0.75) continue;
+        ctx.moveTo(sxLine, syLine); ctx.lineTo(sxLine - len, syLine + 1.5);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    {
+      const vg = ctx.createRadialGradient(W * 0.5, H * 0.48, Math.min(W, H) * 0.36, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.58);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, 'rgba(10,8,16,0.28)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    }
+    if (S.state === 'playing' && P.lives === 1) {
+      const beat = Math.pow(0.5 + 0.5 * Math.sin(T * 5.2), 2);
+      const lg = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.34, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.56);
+      lg.addColorStop(0, 'rgba(255,35,70,0)');
+      lg.addColorStop(1, 'rgba(220,20,55,' + (0.14 + beat * 0.16).toFixed(3) + ')');
+      ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+    }
+
     // Destello de impacto.
     if (S.flashT > 0) {
       ctx.fillStyle = 'rgba(255,110,80,' + (S.flashT * 1.4).toFixed(2) + ')';
