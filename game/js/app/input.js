@@ -6,9 +6,9 @@
   const NS = root.CAMION = root.CAMION || {};
 
   function createInput(opts = {}) {
-    const held = { left: false, right: false, up: false, down: false, jump: false, dash: false, kick: false, cats: false, gas: false };
+    const held = { left: false, right: false, up: false, down: false, jump: false, dash: false, kick: false, cats: false, gas: false, super: false };
     const stick = { left: false, right: false, up: false, down: false, upSoft: false, downSoft: false };
-    const edge = { jump: false, dash: false, kick: false, down: false, cats: false, pause: false };
+    const edge = { jump: false, dash: false, kick: false, down: false, cats: false, pause: false, super: false, restart: false };
     // V59.1.0 · Mando (Gamepad API, distribución estándar). Lo sostenido va aparte y se suma en snapshot().
     const pad = { left: false, right: false, up: false, down: false, jump: false, active: false };
     const listeners = [];
@@ -18,15 +18,17 @@
     const KEYMAP = {
       ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
       ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', KeyK: 'jump',
-      ArrowDown: 'down', KeyS: 'down', ShiftLeft: 'dash', ShiftRight: 'dash', KeyJ: 'dash', KeyL: 'dash', KeyX: 'kick', KeyU: 'kick', KeyC: 'cats', KeyE: 'cats'
+      ArrowDown: 'down', KeyS: 'down', ShiftLeft: 'dash', ShiftRight: 'dash', KeyJ: 'dash', KeyL: 'dash', KeyX: 'kick', KeyU: 'kick', KeyC: 'cats', KeyE: 'cats',
+      KeyQ: 'super', KeyF: 'super'
     };
     on(window, 'keydown', (e) => {
       if (e.code === 'F2') { e.preventDefault(); if (opts.onDebug) opts.onDebug(); return; }
       if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); if (!e.repeat) edge.pause = true; return; }
+      if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { edge.restart = true; return; }
       const k = KEYMAP[e.code];
       if (!k) return;
       e.preventDefault();
-      if (!held[k] && !e.repeat) { if (k === 'jump') edge.jump = true; if (k === 'dash') edge.dash = true; if (k === 'kick') edge.kick = true; if (k === 'down') edge.down = true; if (k === 'cats') edge.cats = true; }
+      if (!held[k] && !e.repeat) { if (k === 'jump') edge.jump = true; if (k === 'dash') edge.dash = true; if (k === 'kick') edge.kick = true; if (k === 'down') edge.down = true; if (k === 'cats') edge.cats = true; if (k === 'super') edge.super = true; }
       held[k] = true;
       if (opts.onActivity) opts.onActivity();
     });
@@ -39,7 +41,7 @@
       const press = (e) => {
         e.preventDefault();
         try { b.setPointerCapture(e.pointerId); } catch (_) { /* sin captura en algunos visores */ }
-        if (!held[k]) { if (k === 'jump') edge.jump = true; if (k === 'dash') edge.dash = true; if (k === 'kick') edge.kick = true; if (k === 'down') edge.down = true; if (k === 'cats') edge.cats = true; }
+        if (!held[k]) { if (k === 'jump') edge.jump = true; if (k === 'dash') edge.dash = true; if (k === 'kick') edge.kick = true; if (k === 'down') edge.down = true; if (k === 'cats') edge.cats = true; if (k === 'super') edge.super = true; }
         held[k] = true;
         b.classList.add('pressed'); b.setAttribute('aria-pressed', 'true');
         if (opts.onActivity) opts.onActivity();
@@ -93,14 +95,19 @@
 
     /** Estado para un paso de simulación; consume los flancos. */
     function snapshot() {
+      const cl = typeof document !== 'undefined' && document.body && document.body.classList;
+      const mirror = !!(cl && cl.contains('mirrorMode') && !cl.contains('chaseMode') && !cl.contains('crossMode') && !cl.contains('bossRushMode'));
+      const rawLeft = held.left || stick.left || pad.left;
+      const rawRight = held.right || stick.right || pad.right;
       const s = {
-        left: held.left || stick.left || pad.left, right: held.right || stick.right || pad.right,
+        left: mirror ? rawRight : rawLeft, right: mirror ? rawLeft : rawRight,
         jumpPressed: edge.jump, jumpHeld: held.jump || stick.up || pad.jump, dashPressed: edge.dash, kickPressed: edge.kick, downPressed: edge.down, catsPressed: edge.cats,
+        superPressed: edge.super,
         gasHeld: held.gas || held.jump || stick.up || pad.jump,
         upHeld: held.up || stick.upSoft || pad.up, downHeld: held.down || stick.downSoft || pad.down   // V52: nadar
       };
       if (s.left && s.right) { s.left = false; s.right = false; }
-      edge.jump = edge.dash = edge.kick = edge.down = edge.cats = false;
+      edge.jump = edge.dash = edge.kick = edge.down = edge.cats = edge.super = false;
       return s;
     }
     /* V59.1.0 · Mando. Se lee una vez por cuadro (main.js llama a poll aunque el juego esté en pausa o en un menú).
@@ -173,11 +180,12 @@
     on(window, 'gamepadconnected', (e) => { if (opts.onPadConnect) opts.onPadConnect(e.gamepad); });
 
     function consumePause() { const p = edge.pause; edge.pause = false; return p; }
+    function consumeRestart() { const r = edge.restart; edge.restart = false; return r; }
     function destroy() { for (const [el, t, fn, o] of listeners) el.removeEventListener(t, fn, o); listeners.length = 0; }
     /** Para QA: inyectar estados sin eventos del DOM. */
     function inject(o) { Object.assign(held, o.held || {}); Object.assign(edge, o.edge || {}); }
 
-    return { snapshot, consumePause, releaseAll, destroy, inject, poll, held, edge, pad };
+    return { snapshot, consumePause, consumeRestart, releaseAll, destroy, inject, poll, held, edge, pad };
   }
 
   NS.Input = { createInput };

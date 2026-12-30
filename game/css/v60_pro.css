@@ -38,8 +38,8 @@
 .tCat img:nth-child(2){animation-delay:-.39s}.tCat img:nth-child(3){animation-delay:-.26s}.tCat img:nth-child(4){animation-delay:-.13s}
 .tCopy{position:absolute;left:0;right:0;top:max(6vh,env(safe-area-inset-top));bottom:calc(var(--street) + var(--facadeH) * .62);display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:clamp(6px,1.6vh,14px);padding:0 4vw;text-align:center;z-index:2}
-.tEyebrow{color:#ffe6bf;font-size:clamp(10px,1.4vw,14px);font-weight:900;letter-spacing:.28em;text-shadow:0 2px 10px #0009;animation:tFade .7s .95s both}
-.tLogo{margin:0;line-height:.9;font-weight:1000;letter-spacing:-.045em;font-size:clamp(40px,7.4vw,104px);color:#fff7e8;
+.tEyebrow{color:#ffe6bf;font-size:clamp(10px,1.4vw,14px);font-weight:900;letter-spacing:.26em;text-shadow:0 2px 10px #0009;animation:tFade .45s .18s both}
+.tLogo{margin:0;line-height:1.05;font-weight:1000;letter-spacing:-.04em;font-size:clamp(38px,6.3vw,88px);color:#fff7e8;
   text-shadow:0 .04em 0 #7a2d55,0 .08em 0 #4a1838,0 .16em .3em #0008}
 .tLogo span{display:inline-block}
 #title .tLogo .l1{color:#fff7e8;animation:tDrop .75s cubic-bezier(.18,1.35,.4,1) .25s both}
@@ -447,4 +447,78 @@ body.keysOn #touch{opacity:0!important;visibility:hidden!important;transition:op
 @media(prefers-reduced-motion:reduce){
   #hud #score.hudPop,#hud #gems.hudPop,#hud #life.lowLife,#result #resultStars{animation:none!important}
 }
+
+/* ================= V60.20 · EDICIÓN EVOLUTION (HUB, TORNEO DE JEFES, AURAS Y FILTROS DE ARTE) ================= */
+#menu .menuFoot{grid-template-columns:repeat(6,minmax(0,1fr))}
+#menu .menuFoot .evoBtn{border-color:#fde04766;background:linear-gradient(155deg,#2a1c42e8,#19122ee8);color:#fef08a}
+#menu .menuFoot .evoBtn:hover{border-color:#fde047;box-shadow:0 6px 20px #fde04735}
+
+/* Barra rápida de acceso Evolution / Torneo de Jefes dentro de la consola de juego */
+#menu .evoQuickBar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#menu .evoQuickBtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 11px;border-radius:11px;cursor:pointer;text-align:left;
+  font-size:10.5px;font-weight:950;letter-spacing:.06em;transition:transform .14s ease,box-shadow .14s ease,border-color .14s ease}
+#menu .evoQuickBtn small{font-size:8.5px;font-weight:850;letter-spacing:.1em;opacity:.88}
+#menu .evoQuickBtn.bossBtn{background:linear-gradient(135deg,#3d1026e8,#240d2be8);border:1px solid #ff6b8b77;color:#ffe6ee;box-shadow:0 6px 16px #00000044}
+#menu .evoQuickBtn.bossBtn small{color:#fde047}
+#menu .evoQuickBtn.hubBtn{background:linear-gradient(135deg,#122645e8,#1a173ae8);border:1px solid #7ef2ff66;color:#e6f9ff;box-shadow:0 6px 16px #00000044}
+#menu .evoQuickBtn.hubBtn small{color:#7ef2ff}
+#menu .evoQuickBtn:hover{transform:translateY(-2px);border-color:#fde047;box-shadow:0 10px 22px #00000066}
+
+/* Panel modal Centro Evolution */
+#evolutionPanel.panel{width:min(95vw,860px);max-height:92vh;max-height:92dvh;padding:20px 22px 16px;border-radius:22px;border:1px solid #fde04744;
+  background:linear-gradient(155deg,#0f162ef9,#131029f7 56%,#1c1028f9);box-shadow:0 24px 72px #020612dd,inset 0 1px 0 #ffffff24;color:#f1f5ff}
+#evolutionPanel h1{margin:4px 0 12px}
+#evolutionPanel h1 span{color:#fde047}
+.evoHeroCard{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;padding:14px 16px;border-radius:16px;margin-bottom:14px;
+  background:linear-gradient(125deg,#360f28e8,#1d1438ee 58%,#0d223be8);border:1px solid #ff709666;box-shadow:0 12px 28px #00000055,inset 0 1px 0 #ffffff22}
+.evoTag{display:inline-block;padding:2px 8px;border-radius:999px;background:#fde04722;border:1px solid #fde04777;color:#fde047;font-size:8.5px;font-weight:950;letter-spacing:.14em}
+.evoHeroCopy h2{margin:6px 0 4px;font-size:clamp(16px,2.2vw,22px);font-weight:1000;color:#fff7e2;letter-spacing:-.02em}
+.evoHeroCopy p{margin:0;font-size:11px;line-height:1.4;color:#d9e6f5}
+.evoBrMeta{margin-top:8px;font-size:9.5px;font-weight:900;letter-spacing:.1em;color:#7ef2ff}
+.evoPlayBoss{min-width:196px;padding:14px 18px;border-radius:13px;background:linear-gradient(180deg,#ffe57a,#f59e0b);color:#231018;font-weight:1000;letter-spacing:.06em;
+  box-shadow:0 4px 0 #9a4a06,0 10px 26px #f59e0b44}
+.evoSection{margin-bottom:12px}
+.evoSection .label{margin-bottom:7px;font-size:9.5px;font-weight:950;letter-spacing:.14em;color:#cbdcf0}
+.evoSection .label small{color:#8fa6bf;font-weight:800;letter-spacing:.06em}
+.evoGrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.evoGrid5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.evoChip{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:9px 10px;border-radius:12px;cursor:pointer;text-align:left;
+  background:#0b1426d9;border:1px solid #ffffff1c;color:#e6f0fa;transition:transform .12s ease,border-color .14s ease,box-shadow .14s ease,background .14s ease}
+.evoChip:hover{transform:translateY(-2px);border-color:#7ef2ff88;background:#14233de8}
+.evoChip.on{background:linear-gradient(145deg,#1d2e4fe8,#271842e8);border-color:#fde047;box-shadow:0 0 0 1px #fde047,0 8px 18px #fde04728}
+.evoChip b{font-size:10.5px;font-weight:950;letter-spacing:.05em;color:#ffffff}
+.evoChip small{font-size:9px;line-height:1.25;color:#a9bfd6}
+.evoChip .evoState{margin-top:3px;padding:1px 6px;border-radius:999px;font-size:8px;font-weight:950;letter-spacing:.1em;background:#ffffff14;color:#9eb6cc}
+.evoChip.on .evoState{background:#fde047;color:#1b1206}
+.evoSwatch{display:inline-block;width:100%;height:5px;border-radius:99px;margin-top:2px}
+#evolutionPanel .evoSection:last-of-type{margin-bottom:20px}
+.evoActions{position:sticky;bottom:-16px;margin:10px 0 -16px;padding:10px 0 16px;background:linear-gradient(180deg,#12102900,#121029f8 16px)}
+
+/* Botón táctil ⚡ SUPER (visible solo en Torneo de Jefes) */
+body:not(.bossRushMode) #touch .ctl.super{display:none!important}
+body.bossRushMode #touch .ctl.super{display:flex;background:radial-gradient(ellipse at 35% 20%,#f59e0be8,#92400ee8 82%);border-color:#fde047;color:#fffbeb;box-shadow:0 0 18px #fde04766}
+body.bossRushMode #hud>.pill,body.bossRushMode #rightHud .pill{display:none!important}
+body.bossRushMode #hud{justify-content:flex-end}
+
+/* Filtros visuales de atmósfera en tiempo real sobre #wrap (100% GPU) */
+body.filter-cyberpunk #wrap{filter:contrast(1.12) saturate(1.38) hue-rotate(-8deg)}
+body.filter-dorado #wrap{filter:contrast(1.06) saturate(1.14) sepia(.18) brightness(1.03)}
+body.filter-retro #wrap{filter:contrast(1.16) saturate(1.24)}
+body.filter-retro #wrap::before{content:'';position:fixed;inset:0;z-index:6;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0px,rgba(0,0,0,0) 2px,rgba(0,0,0,.18) 3px,rgba(0,0,0,.18) 4px)}
+body.filter-nocturno #wrap{filter:contrast(1.1) saturate(1.08) hue-rotate(14deg) brightness(.94)}
+
+@media(orientation:portrait){
+  #menu .menuFoot{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .evoHeroCard{grid-template-columns:1fr}
+  .evoPlayBoss{width:100%}
+  .evoGrid3{grid-template-columns:1fr}
+  .evoGrid5{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  .evoHeroCard{grid-template-columns:1fr}
+  .evoGrid3{grid-template-columns:1fr}
+  .evoGrid5{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
 

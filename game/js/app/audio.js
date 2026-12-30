@@ -169,9 +169,9 @@
     // V50: el ambiente depende del tema del tramo (antes, del índice: al agregar niveles se desfasaba).
     // V58.3: en el mar no suena el ambiente de calle (tráfico bajo el agua); solo su banda sonora de fondo.
     // V60.14: cada mundo tiene su propia atmósfera y banda sonora (espacial, parafalls, cross y calzada usan temas musicales propios).
-    const SYNTH_THEMES = new Set(['espacial', 'parafalls', 'cross', 'calzada', 'huentitan', 'metro']);
+    const SYNTH_THEMES = new Set(['espacial', 'parafalls', 'cross', 'calzada', 'huentitan', 'metro', 'bossrush']);
     function chooseAmbience() {
-      if (theme === 'submarino' || theme === 'menu' || theme === 'espacial' || theme === 'parafalls' || theme === 'cross' || theme === 'huentitan' || theme === 'metro') return null;
+      if (theme === 'submarino' || theme === 'menu' || theme === 'espacial' || theme === 'parafalls' || theme === 'cross' || theme === 'huentitan' || theme === 'metro' || theme === 'bossrush') return null;
       return theme === 'escuela' ? AUDIO.school : AUDIO.city;
     }
     function chooseMusic() {
@@ -329,7 +329,13 @@
       uiHover: () => tone(1040, 0.032, 'sine', 0.016, 120),
       comboUp: () => { [659, 880, 1175, 1319].forEach((f, i) => tone(f, 0.09, 'triangle', 0.044, 40, i * 0.042)); },
       bossPhase: () => { tone(110, 0.28, 'sawtooth', 0.05, 55); tone(220, 0.22, 'triangle', 0.04, 165, 0.06); tone(660, 0.14, 'sine', 0.03, 220, 0.14); },
-      lowHealth: () => { tone(72, 0.09, 'sine', 0.045, -16); tone(64, 0.11, 'sine', 0.038, -12, 0.14); }
+      lowHealth: () => { tone(72, 0.09, 'sine', 0.045, -16); tone(64, 0.11, 'sine', 0.038, -12, 0.14); },
+      // V60.20 · Edición Evolution & Torneo de Jefes: Onda Estelar, subida de rango de Estilo, K.O., ronda y parry.
+      superBlast: () => { noise(0.55, 0.16, 1600, 140); [262, 392, 523, 784, 1047, 1568].forEach((f, i) => tone(f, 0.24, 'sawtooth', 0.048, 120, i * 0.04)); },
+      styleUp: () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.095, 'triangle', 0.046, 50, i * 0.038)); },
+      bossKo: () => { noise(0.65, 0.17, 1100, 90); [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.22, 'square', 0.05, 0, i * 0.07)); },
+      roundStart: () => { tone(196, 0.16, 'sawtooth', 0.055, 40); tone(294, 0.18, 'square', 0.05, 0, 0.14); tone(392, 0.26, 'triangle', 0.06, 80, 0.28); },
+      parry: () => { tone(1180, 0.07, 'triangle', 0.065, 420); tone(1760, 0.11, 'sine', 0.055, 280, 0.035); }
     };
     const FILE_SFX = {
       luna: [AUDIO.luna, 0.56], morita: [AUDIO.morita, 0.56],
@@ -466,6 +472,13 @@
         lead: [72, 0, 75, 72, 79, 0, 77, 75, 72, 75, 79, 82, 84, 0, 82, 79, 75, 0, 77, 75, 82, 0, 79, 77, 79, 82, 83, 86, 84, 0, 0, 0],
         pad:  [48, 56, 58, 55],
         leadType: 'square', bassType: 'sawtooth', cutoff: 2300
+      },
+      bossrush: {
+        name: 'TORNEO DE JEFES · ARENA SUPREMA', stepMs: 186,
+        bass: [40, 40, 52, 40, 36, 36, 48, 36, 38, 38, 50, 38, 35, 35, 47, 39],
+        lead: [76, 79, 83, 0, 81, 79, 76, 74, 72, 76, 79, 0, 81, 79, 76, 72, 74, 78, 81, 0, 83, 81, 78, 74, 75, 78, 83, 87, 88, 0, 83, 0],
+        pad:  [52, 48, 50, 47],
+        leadType: 'sawtooth', bassType: 'sawtooth', cutoff: 2500
       }
     };
     function resetMusicTimer() {
@@ -506,9 +519,9 @@
         }
         // Percusión
         if (!inRoom) {
-          if (n % 4 === 0 || (theme === 'cross' && n % 8 === 6)) musicDrum('kick', 0.04);
-          if (n % 4 === 2) musicDrum('snare', 0.026);
-          if (n % 2 === 1 || feverOn) musicDrum('hat', 0.018);
+          if (n % 4 === 0 || ((theme === 'cross' || theme === 'bossrush') && n % 8 === 6) || (theme === 'bossrush' && n % 8 === 3)) musicDrum('kick', 0.042);
+          if (n % 4 === 2) musicDrum('snare', 0.028);
+          if (n % 2 === 1 || feverOn || theme === 'bossrush') musicDrum('hat', 0.018);
         }
         return;
       }

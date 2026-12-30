@@ -121,8 +121,8 @@
     onPadConnect: () => ui.toast('MANDO CONECTADO · A SALTA · X PATEA · B DASH · Y GATAS · START PAUSA', 2, 4) });
   const ui = NS.UI.createUI({
     start: (mission, tramo) => startRun(mission, tramo),
-    retry: () => { audio.ensure(); input.releaseAll(); ui.clearOverlays(); if (cross) { retryCross(); return; } if (chase) { retryChase(); return; } G.retry(); afterStart(); },
-    retryFromCheckpoint: () => { audio.ensure(); input.releaseAll(); ui.clearOverlays(); if (cross) { retryCross(); return; } if (chase) { retryChase(); return; } G.retry(); afterStart(); },
+    retry: () => { audio.ensure(); input.releaseAll(); ui.clearOverlays(); if (bossRush) { retryBossRush(); return; } if (cross) { retryCross(); return; } if (chase) { retryChase(); return; } G.retry(); afterStart(); },
+    retryFromCheckpoint: () => { audio.ensure(); input.releaseAll(); ui.clearOverlays(); if (bossRush) { retryBossRush(); return; } if (cross) { retryCross(); return; } if (chase) { retryChase(); return; } G.retry(); afterStart(); },
     menu: () => toMenu(),
     togglePause: () => togglePause(),
     option: (k) => setOption(k),
@@ -141,6 +141,9 @@
       ui.paintMenu(G, opt);
       return r;
     },
+    // V60.20 · Centro Evolution y Torneo de Jefes (Boss Rush).
+    setEvolution: (k, v) => setEvolution(k, v),
+    startBossRush: () => startBossRush(0),
     click: () => { audio.ensure(); audio.sfx('ui'); },
     titleStart: () => leaveTitle()
   });
@@ -164,8 +167,38 @@
   if (CR) CR.init(canvas);
   const MXR = NS.MotocrossRender;
   if (MXR) MXR.init(canvas);
-  let chase = null, cross = null;
+  const BRR = NS.BossRushRender;
+  if (BRR) BRR.init(canvas);
+  let chase = null, cross = null, bossRush = null;
   const CALZADA_CINE_KEY = 'camion-cinematic-calzada-seen';
+
+  /* V60.20 · Sistema Evolution (modificadores Turbo/Espejo/Speedrun, 5 Auras y 5 Filtros de Arte). */
+  function evoCfg() {
+    const def = NS.Evolution ? NS.Evolution.DEFAULT_CFG : { turbo: false, mirror: false, speedrun: false, aura: 'clasica', filter: 'original' };
+    return Object.assign({}, def, (G.save && G.save.evolution) || {});
+  }
+  function applyEvolution(persist) {
+    const EV = NS.Evolution;
+    if (!EV) return;
+    const e = evoCfg();
+    G.evo = e;
+    R.setOptions({ aura: e.aura });
+    const body = document.body;
+    body.classList.toggle('mirrorMode', !!e.mirror);
+    for (const f of EV.FILTERS) {
+      body.classList.toggle('filter-' + f.id, f.id !== 'original' && e.filter === f.id);
+    }
+    if (persist) store.set(SAVE_KEY, JSON.stringify(G.save));
+    ui.paintMenu(G, opt);
+  }
+  function setEvolution(k, v) {
+    const EV = NS.Evolution;
+    if (!EV) return;
+    EV.ensureSave(G.save);
+    G.save.evolution[k] = v;
+    applyEvolution(true);
+    audio.ensure(); audio.sfx('ui');
+  }
   const CTL_MODES = {
     chase: { jump: ['↑', 'CARRIL ↑'], down: ['↓', 'CARRIL ↓'], kick: ['◒', 'PATADA'], dash: ['✦', 'NITRO'], cats: ['🐾', 'GATAS'], stick: 'MANEJAR' },
     cross: { jump: ['↑', 'RAMPA'], down: ['🌀', 'LÁTIGO'], kick: ['★', 'SUPERMAN'], dash: ['✦', 'NITRO'], cats: ['🐾', 'SIN MANOS'], stick: 'INCLINAR' }
@@ -187,6 +220,7 @@
   function startChase(section, skipIntro) {
     audio.ensure();
     exitCross();
+    exitBossRush();
     const practice = !!opt.freeSelect;
     const go = () => {
       input.releaseAll(); ui.clearOverlays();
@@ -218,6 +252,7 @@
     if (!NS.Motocross || !MXR) return;
     audio.ensure();
     exitChase();
+    exitBossRush();
     const practice = !!opt.freeSelect;
     input.releaseAll(); ui.clearOverlays();
     cross = NS.Motocross.createMotocross({ difficulty: opt.difficulty, practice, upgrades: NS.Upgrades ? NS.Upgrades.effects(G.save) : null });
@@ -239,6 +274,71 @@
     cross = null; relabelControls(false);
   }
   function retryCross() { if (!cross) return; cross.retry(); ui.show(null); if (opt.music) audio.start(); audio.engine(true, 0, false); if (interp) interp.reset(); handleCrossEvents(cross.drainEvents()); }
+
+  /* V60.20 · TORNEO DE JEFES (Boss Rush Arena · 6 rondas consecutivas). */
+  function startBossRush(startRound = 0) {
+    if (!NS.BossRush || !BRR) return;
+    audio.ensure();
+    exitChase();
+    exitCross();
+    exitBossRush();
+    const practice = !!opt.freeSelect;
+    input.releaseAll(); ui.clearOverlays();
+    bossRush = NS.BossRush.createBossRush({ difficulty: opt.difficulty, practice, upgrades: NS.Upgrades ? NS.Upgrades.effects(G.save) : null });
+    if (startRound > 0) bossRush.newRun(startRound | 0);
+    if (G.world) G.state = 'menu';
+    document.body.classList.add('bossRushMode');
+    ui.show(null);
+    R.preload(BRR.urls(), 3).catch(() => {});
+    audio.setTramo(0, false, 'bossrush');
+    if (opt.music) audio.start();
+    acc = 0;
+    handleBossRushEvents(bossRush.drainEvents());
+  }
+  function exitBossRush() {
+    if (!bossRush) return;
+    bossRush = null;
+    document.body.classList.remove('bossRushMode');
+  }
+  function retryBossRush() {
+    if (!bossRush) return;
+    bossRush.retry();
+    ui.show(null);
+    audio.setTramo(0, false, 'bossrush');
+    if (opt.music) audio.start();
+    acc = 0;
+    handleBossRushEvents(bossRush.drainEvents());
+  }
+  function handleBossRushEvents(list) {
+    for (const e of list) {
+      switch (e.type) {
+        case 'sfx': audio.sfx(e.name); break;
+        case 'won': {
+          audio.stop(); audio.sfx('win'); audio.sfx('luna'); audio.sfx('morita');
+          let res = { improved: false, gemsEarned: 0 };
+          if (bossRush && !bossRush.practice) {
+            res = NS.BossRush.applySave(G.save, e.summary);
+            store.set(SAVE_KEY, JSON.stringify(G.save));
+            ui.paintMenu(G, opt);
+          }
+          ui.showBossRushResult({ won: true, summary: e.summary, improved: res.improved, gemsEarned: res.gemsEarned, bank: G.save.bank, practice: !!(bossRush && bossRush.practice) });
+          break;
+        }
+        case 'gameover': {
+          audio.stop(); audio.sfx('lose');
+          let res = { improved: false, gemsEarned: 0 };
+          if (bossRush && !bossRush.practice) {
+            res = NS.BossRush.applySave(G.save, e.summary);
+            store.set(SAVE_KEY, JSON.stringify(G.save));
+            ui.paintMenu(G, opt);
+          }
+          ui.showBossRushResult({ won: false, summary: e.summary, improved: res.improved, gemsEarned: res.gemsEarned, bank: G.save.bank, practice: !!(bossRush && bossRush.practice) });
+          break;
+        }
+        default: break;
+      }
+    }
+  }
   function handleCrossEvents(list) {
     for (const e of list) {
       switch (e.type) {
@@ -264,7 +364,7 @@
       }
     }
   }
-  function saveNow() { if (!(chase && chase.practice) && !(cross && cross.practice)) store.set(SAVE_KEY, JSON.stringify(G.save)); }
+  function saveNow() { if (!(chase && chase.practice) && !(cross && cross.practice) && !(bossRush && bossRush.practice)) store.set(SAVE_KEY, JSON.stringify(G.save)); }
   function handleChaseEvents(list) {
     // V60: la Calzada (fuera de práctica) también cuenta derribos, jefes, ayudas de las gatas y caídas.
     const PRG = NS.Progress, counts = !!(PRG && chase && !chase.practice);
@@ -315,6 +415,7 @@
     R.setOptions({ shake: { normal: 1, suave: 0.45, no: 0 }[opt.shake], landingRing: opt.landingRing, ninaLook: opt.ninaLook });
     if (CR) CR.setOptions({ shake: { normal: 1, suave: 0.45, no: 0 }[opt.shake] });
     if (MXR) MXR.setOptions({ shake: { normal: 1, suave: 0.45, no: 0 }[opt.shake] });
+    if (BRR) BRR.setOptions({ shake: { normal: 1, suave: 0.45, no: 0 }[opt.shake] });
     if (NS.ToxiPlayer && NS.ToxiPlayer.setLook) NS.ToxiPlayer.setLook(opt.ninaLook);
     const zf = { cerca: 0.86, normal: 1, lejos: 1.2 }[opt.zoom] || 1;
     G.viewScale = zf;
@@ -332,11 +433,12 @@
   const lastVol = { musicVol: 100, sfxVol: 100 };
   function setOption(k) {
     audio.ensure();
+    const inActivePlay = () => G.state === 'playing' || G.state === 'transition' || (bossRush && bossRush.state !== 'paused') || (chase && chase.state === 'playing') || (cross && cross.state === 'playing');
     if (k === 'music' || k === 'sfx') {
       const key = k + 'Vol';
       if (opt[key] > 0) { lastVol[key] = opt[key]; opt[key] = 0; } else opt[key] = lastVol[key] || 100;
       store.set('camion-opt-' + key, String(opt[key]));
-      if (key === 'musicVol') { if (opt.music && (G.state === 'playing' || G.state === 'transition')) audio.start(); else if (!opt.music) audio.stop(); }
+      if (key === 'musicVol') { if (opt.music && inActivePlay()) audio.start(); else if (!opt.music) audio.stop(); }
       applyOptions(); ui.paintOpts(opt); audio.sfx('ui');
       return;
     }
@@ -347,7 +449,7 @@
     opt[k] = next;
     if (k === 'difficulty') { store.set('camion-opt-diff', next); G.difficulty = next; }
     else store.set('camion-opt-' + k, typeof next === 'boolean' ? (next ? '1' : '0') : String(next));
-    if (k === 'musicVol') { if (opt.music && (G.state === 'playing' || G.state === 'transition')) audio.start(); else if (!opt.music) audio.stop(); }
+    if (k === 'musicVol') { if (opt.music && inActivePlay()) audio.start(); else if (!opt.music) audio.stop(); }
     applyOptions();
     ui.paintOpts(opt);
     if (k === 'freeSelect') ui.paintMenu(G, opt);
@@ -363,6 +465,7 @@
     bossCinematicSeen.clear();
     G.save = NS.Game.defaultSave();
     if (NS.Progress) NS.Progress.ensure(G.save);
+    applyEvolution(false);
     store.set(SAVE_KEY, JSON.stringify(G.save));
     ui.paintMenu(G, opt);
     refreshCineMenu();
@@ -371,10 +474,12 @@
 
   function startRun(mission, tramo, skipIntro) {
     audio.ensure();
+    if (mission === 'bossrush') { startBossRush(tramo | 0); return; }
     if (mission === 'calzada') { startChase(tramo | 0, skipIntro); return; }
     if (mission === 'motocross') { startCross(tramo | 0); return; }
     exitChase();
     exitCross();
+    exitBossRush();
     const isSpecial = typeof mission === 'string' && NS.LEVELS && NS.LEVELS.SPECIAL_MISSIONS && NS.LEVELS.SPECIAL_MISSIONS[mission];
     if (!isSpecial) mission = mission | 0;
     tramo = tramo | 0;
@@ -383,6 +488,7 @@
       if (!practice && mission === 0 && tramo === 0) store.set('camion-cinematic-seen', '1');
       input.releaseAll(); ui.clearOverlays();
       if(mission===2){bossCinematicSeen.delete('practice:2');bossCinematicSeen.delete('story:2');}
+      G.evoSpeedrun = null;
       G.newRun({ mission, startTramo: tramo, difficulty: opt.difficulty, practice });
       afterStart();
     };
@@ -473,6 +579,10 @@
     seenFoeKinds.clear();
     ui.show(null);
     acc = 0;
+    G.evo = evoCfg();
+    if (NS.Evolution && G.evo.speedrun && !G.evoSpeedrun && G.world) {
+      G.evoSpeedrun = NS.Evolution.createSpeedrun(G.missionId, G.save, G.world.scenes.length);
+    }
     R.enterWorld(G.missionId);
     R.preload(R.entryArt(G)).catch(() => {});
     // V58.3: primero el tema (para que el mar arranque directo con su banda sonora) y luego la música.
@@ -482,21 +592,28 @@
   }
   function toMenu() {
     // V60: volver de un panel del menú (guía, logros…) no corta la música; volver de una partida sí la cambia.
-    const fromPlay = !!chase || !!cross || G.state !== 'menu';
+    const fromPlay = !!bossRush || !!chase || !!cross || G.state !== 'menu';
     if (fromPlay) audio.stop();
     input.releaseAll(); ui.clearOverlays();
     // V60: guarda los contadores de la partida (tiempo jugado, enemigos…); en práctica G.save no cambió.
     if (G.run && !G.run.practice) store.set(SAVE_KEY, JSON.stringify(G.save));
     exitChase();
     exitCross();
+    exitBossRush();
+    G.evoSpeedrun = null;
     if (G.world) { G.state = 'menu'; }
     ui.paintMenu(G, opt); ui.show('menu');
     if (!titleOn) menuMusic();
   }
   const sceneTheme = (i) => { const sc = G.world && G.world.scenes[i]; return sc ? (sc.bg === 'metro' ? 'metro' : sc.bg === 'barranca' ? 'huentitan' : sc.theme) : 'guadalajara'; };
-  // V58.8.43 / V60.7: la pausa muestra la misión del tramo actual, La Calzada o Pista de Cross.
-  function showPause() { ui.paintPause(chase || cross ? null : G, cross || chase); ui.show('pausePanel'); }
+  // V58.8.43 / V60.7 / V60.20: la pausa muestra la misión del tramo actual, La Calzada, Pista de Cross o Torneo de Jefes.
+  function showPause() { ui.paintPause(bossRush || chase || cross ? null : G, bossRush || cross || chase); ui.show('pausePanel'); }
   function togglePause() {
+    if (bossRush) {
+      if (bossRush.state === 'paused') { bossRush.state = bossRush._resumeState || 'playing'; input.releaseAll(); ui.show(null); audio.resume(); }
+      else if (bossRush.state === 'playing' || bossRush.state === 'intro' || bossRush.state === 'between') { bossRush._resumeState = bossRush.state; bossRush.state = 'paused'; input.releaseAll(); audio.pause(); showPause(); }
+      return;
+    }
     if (cross) {
       if (cross.state === 'paused') { cross.state = 'playing'; input.releaseAll(); ui.show(null); audio.resume(); }
       else if (cross.state === 'playing') { cross.state = 'paused'; input.releaseAll(); audio.pause(); showPause(); }
@@ -530,6 +647,7 @@
           const CTS = NS.Contracts, c = e.contract;
           const ch = c && CTS ? { title: e.chapter.title, line: c.why, driver: CTS.briefText(c) + (c.bonus ? ' · ' + CTS.bonusText(c).replace(/^✓ /, '') : '') } : e.chapter;
           ui.chapter(e.index, ch, G.world.scenes.length, e.scene && e.scene.def && e.scene.def.isNew);
+          if (G.evoSpeedrun && NS.Evolution && e.index > 0) NS.Evolution.recordSplit(G.evoSpeedrun, e.index);
         } audio.setTramo(e.index, false, sceneTheme(e.index)); if (G.run && G.run.t > 0.5) audio.sfx('chapter'); break;
         case 'sfx': audio.sfx(e.name); break;
         case 'bossWindup':
@@ -563,7 +681,17 @@
         case 'dying': audio.stop(); audio.sfx('lose'); break;
         case 'gameover': ui.showGameOver(e, G); break;
         case 'victoryStart': audio.stop(); if (G.mission < 2) { audio.sfx('honk'); audio.sfx('motor'); } audio.sfx('win'); audio.sfx('luna'); audio.sfx('morita'); break;
-        case 'victory': ui.showVictory(e); refreshCineMenu(); break;
+        case 'victory': {
+          if (G.evoSpeedrun && NS.Evolution) {
+            const canSavePb = !(G.run && G.run.practice) && e.fullRun !== false;
+            const sr = NS.Evolution.finishSpeedrun(G.evoSpeedrun, canSavePb ? G.save : null);
+            if (canSavePb && sr.newPb) {
+              store.set(SAVE_KEY, JSON.stringify(G.save));
+              ui.toast('⏱️ ¡NUEVO RÉCORD SPEEDRUN: ' + NS.Evolution.fmtSpeedTime(sr.total) + '!', 4, 3.2);
+            }
+          }
+          ui.showVictory(e); refreshCineMenu(); break;
+        }
         case 'gem': audio.sfx('gem'); break;
         case 'power': audio.sfx('power'); break;
         case 'key': audio.sfx('key'); break;
@@ -722,6 +850,30 @@
         return;
       }
       if (input.consumePause()) togglePause();
+      if (input.consumeRestart && input.consumeRestart()) {
+        if (bossRush && bossRush.state === 'playing') { retryBossRush(); ui.toast('⚔️ TORNEO REINICIADO', 2, 1.3); }
+        else if (!chase && !cross && G.evoSpeedrun && G.state === 'playing') { startRun(G.mission, 0, true); ui.toast('⏱️ SPEEDRUN REINICIADO', 2, 1.3); }
+      }
+      if (bossRush) {
+        if (!MANUAL) {
+          const turboMul = evoCfg().turbo ? 1.35 : 1;
+          acc += real * turboMul;
+          const steps = Math.min(MAX_STEPS, Math.floor(acc / DT));
+          for (let i = 0; i < steps; i++) {
+            if (bossRush.state === 'playing' && !bossRush.practice && NS.Progress) NS.Progress.add(G.save, 'time', DT);
+            bossRush.step(DT, input.snapshot()); acc -= DT;
+          }
+          if (steps === MAX_STEPS) acc = 0;
+        }
+        animT += real;
+        handleBossRushEvents(bossRush.drainEvents());
+        ui.tick(real);
+        tickFps(real);
+        if (bossRush) BRR.draw(bossRush, animT, evoCfg());
+        if (!MANUAL && bossRush && bossRush.state === 'playing') adaptQuality(frameElapsed, now);
+        root.requestAnimationFrame(frame);
+        return;
+      }
       if (cross) {
         if (!MANUAL) {
           acc += real;
@@ -778,12 +930,18 @@
         return;
       }
       if (!MANUAL) {
+        const turboMul = G.state === 'playing' && evoCfg().turbo ? 1.35 : 1;
         if (hitStop > 0 && G.state === 'playing') hitStop = Math.max(0, hitStop - real);
-        else { hitStop = 0; acc += real; }
+        else { hitStop = 0; acc += real * turboMul; }
         const steps = Math.min(MAX_STEPS, Math.floor(acc / DT));
         for (let i = 0; i < steps; i++) {
           if (interp && i === steps - 1) interp.captureGame(G);
-          G.step(DT, input.snapshot()); acc -= DT;
+          G.step(DT, input.snapshot());
+          if (G.evoSpeedrun && !G.evoSpeedrun.finished && G.state === 'playing') {
+            G.evoSpeedrun.t += DT;
+            if (G.evoSpeedrun.lastSplitT > 0) G.evoSpeedrun.lastSplitT = Math.max(0, G.evoSpeedrun.lastSplitT - DT);
+          }
+          acc -= DT;
         }
         if (steps === MAX_STEPS) acc = 0;
       }
@@ -845,9 +1003,10 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       input.releaseAll();
-      if (cross && cross.state === 'playing') { cross.state = 'paused'; showPause(); }
+      if (bossRush && (bossRush.state === 'playing' || bossRush.state === 'intro' || bossRush.state === 'between')) { bossRush._resumeState = bossRush.state; bossRush.state = 'paused'; showPause(); }
+      else if (cross && cross.state === 'playing') { cross.state = 'paused'; showPause(); }
       else if (chase && chase.state === 'playing') { chase.state = 'paused'; showPause(); }
-      else if (!chase && !cross && (G.state === 'playing' || G.state === 'transition')) { G.pause(); showPause(); }
+      else if (!bossRush && !chase && !cross && (G.state === 'playing' || G.state === 'transition')) { G.pause(); showPause(); }
       audio.suspend();
     } else { last = performance.now(); acc = 0; qAcc = 0; qN = 0; }
   });
@@ -856,6 +1015,7 @@
   async function boot() {
     ui.setLoading('CARGANDO ESCENARIOS…', false);
     applyOptions();
+    applyEvolution(false);
     // Fondo del menú: la azotea del tramo 1, congelada.
     G.newRun({ mission: 0, practice: true, startTramo: 0, difficulty: opt.difficulty });
     G.state = 'menu'; G.drainEvents();
@@ -877,6 +1037,11 @@
     ui.titleProgress(1);
     ui.setLoading('JUGAR HISTORIA', true);
     ui.titleReady();
+    if (QA && params.has('bossround')) {
+      titleOn = false;
+      startBossRush(Number(params.get('bossround')) || 0);
+      if (params.get('super') === '1' && bossRush && bossRush.P) bossRush.P.superMeter = 100;
+    }
     prepareOffline();
     if (!res) ui.toast('Algunos gráficos terminarán de cargar durante la partida.', 2, 3);
     else if (res.some((ok) => !ok)) ui.toast('No se pudo cargar todo el arte: extrae el ZIP completo con la carpeta assets.', 5, 6);
@@ -901,7 +1066,13 @@
       chaseDraw(t) { CR.draw(chase, t == null ? chase.t : t); },
       get cross() { return cross; },
       crossStep(n, inp) { for (let i = 0; i < n; i++) cross.step(DT, Object.assign({}, typeof inp === 'function' ? inp(i) : inp || {})); handleCrossEvents(cross.drainEvents()); },
-      crossDraw(t) { MXR.draw(cross, t == null ? cross.t : t); }
+      crossDraw(t) { MXR.draw(cross, t == null ? cross.t : t); },
+      get bossRush() { return bossRush; },
+      startBossRush,
+      bossRushStep(n, inp) { for (let i = 0; i < n; i++) bossRush.step(DT, Object.assign({}, typeof inp === 'function' ? inp(i) : inp || {})); handleBossRushEvents(bossRush.drainEvents()); },
+      bossRushDraw(t) { BRR.draw(bossRush, t == null ? bossRush.t : t, evoCfg()); },
+      setEvolution,
+      showEvolution: () => ui.showEvolution()
     };
   }
   boot().catch((err) => { console.error(err); ui.setLoading('RECARGAR E INTENTAR', true); ui.toast('Error al iniciar: ' + (err.message || err), 9, 8); });

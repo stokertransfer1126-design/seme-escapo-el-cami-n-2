@@ -9,7 +9,7 @@
 
   function createUI(cb) {
     const ST = NS.STORY, C = NS.CONFIG;
-    const panels = ['title', 'menu', 'intro', 'cinematic', 'bossCinematic', 'guide', 'pausePanel', 'result', 'optionsPanel', 'shopPanel', 'progressPanel', 'credits', 'cineCard'];
+    const panels = ['title', 'menu', 'intro', 'cinematic', 'bossCinematic', 'guide', 'pausePanel', 'result', 'optionsPanel', 'shopPanel', 'evolutionPanel', 'progressPanel', 'credits', 'cineCard'];
     const LV = NS.LEVELS.LEVEL_SEQUENCE;
     const MISSIONS = NS.LEVELS.MISSIONS || [{ id: 'escuela', label: 'MISIÓN 1', levels: LV }];
     const TOTAL_LEVELS = MISSIONS.reduce((n, M) => n + M.levels.length, 0);
@@ -31,7 +31,7 @@
     let insAfter = 2 + (CHASE ? 1 : 0) + (CROSS ? 1 : 0);
     if (HUENTITAN) MENU.splice(insAfter++, 0, { M: HUENTITAN, start: 'huentitan', num: '🌿' });
     if (METRO_L3) MENU.splice(insAfter++, 0, { M: METRO_L3, start: 'metro_l3', num: '🚇' });
-    const missionArg = (v) => (v === 'calzada' || v === 'motocross' || v === 'huentitan' || v === 'metro_l3' ? v : Number(v));
+    const missionArg = (v) => (v === 'calzada' || v === 'motocross' || v === 'huentitan' || v === 'metro_l3' || v === 'bossrush' ? v : Number(v));
     const CINEMATIC = [
       { tag: 'CAPÍTULO 01 · DESPUÉS DE LA POSADA', title: 'EL ÚLTIMO CAMIÓN SE FUE', text: 'Terminó tarde la posada de la escuela. Sofía llegó a la azotea justo para ver cómo la ruta 6 partía sin ella.', bg: 'assets/scenes/school_miguel_hidalgo/01_aulas_superiores.webp' },
       { tag: 'CAPÍTULO 02 · LUNA Y MORITA', title: 'HAY QUE BAJAR', text: 'Sus gatitas la acompañan por techos, patios y túneles. En el camino, seis cosas de su mochila quedaron atrás.', bg: 'assets/scenes/guadalajara_pro_v2/bg_centro_historico_pro_v2.webp' },
@@ -105,7 +105,7 @@
        sigue de ahí); con toques o ratón no se enfoca nada, así no aparece un anillo en el teléfono. Espacio y las
        flechas siguen siendo del juego (input.js los toma): saltar justo cuando aparece un resultado no pulsa nada. */
     const PRIMARY = { menu: 'start', pausePanel: 'resumeBtn', optionsPanel: 'optBack', guide: 'guidePlay', shopPanel: 'shopBack',
-      cinematic: 'cineNext', bossCinematic: 'bossCineNext', intro: 'introNext', title: 'titleStart', progressPanel: 'progressBack',
+      evolutionPanel: 'btnStartBossRush', cinematic: 'cineNext', bossCinematic: 'bossCineNext', intro: 'introNext', title: 'titleStart', progressPanel: 'progressBack',
       cineCard: 'cineCardNext' };
     let keyMode = false;
     const usable = (el) => !!el && !el.hidden && !el.disabled;
@@ -122,7 +122,7 @@
        código: en el menú los mundos van en cuadrícula), A acepta (el botón enfocado o el principal) y B regresa (cerrar
        opciones, guía o tienda; reanudar la pausa; saltar una cinemática). En los resultados, B no hace nada: salir al
        menú por accidente borraría el resumen. */
-    const BACK = { optionsPanel: 'optBack', guide: 'guideBack', shopPanel: 'shopBack', pausePanel: 'resumeBtn', cinematic: 'cineSkip', bossCinematic: 'bossCineSkip', intro: 'introSkip',
+    const BACK = { optionsPanel: 'optBack', guide: 'guideBack', shopPanel: 'shopBack', evolutionPanel: 'evoBack', pausePanel: 'resumeBtn', cinematic: 'cineSkip', bossCinematic: 'bossCineSkip', intro: 'introSkip',
       progressPanel: 'progressBack', credits: 'creditsBack', cineCard: 'cineCardExit' };
     function padNav(action) {
       if (!activePanel) return false;
@@ -527,6 +527,19 @@
       const mLabel = $('missionsLabel'), avail = mLabel && mLabel.querySelector ? mLabel.querySelector('.worldAvailability') : null;
       if (avail) avail.textContent = TOTAL_LEVELS + ' PARADAS' + (CHASE ? ' + LA CALZADA' : '') + (CROSS ? ' + CROSS' : '');
       if ($('newLevels')) $('newLevels').textContent = nNew ? nNew + ' niveles nuevos marcados con ★' : '';
+      // V60.20 · Lectura sin mutar save: insignias de Torneo de Jefes y Modos Evolution activos.
+      const br = save.bossRush || {};
+      if ($('quickBossBadge')) $('quickBossBadge').textContent = br.bestRank ? 'RANGO ' + br.bestRank + ' · ' + fmtTime(br.bestTime) : br.bestRound ? 'RONDA ' + br.bestRound + '/6' : '6 RONDAS · NUEVO';
+      const ev = save.evolution || {};
+      if ($('evoActiveTags')) {
+        const active = [];
+        if (ev.turbo) active.push('TURBO');
+        if (ev.mirror) active.push('ESPEJO');
+        if (ev.speedrun) active.push('SPEEDRUN');
+        if (ev.aura && ev.aura !== 'clasica' && NS.Evolution) active.push(NS.Evolution.auraById(ev.aura).name);
+        if (ev.filter && ev.filter !== 'original' && NS.Evolution) active.push(NS.Evolution.filterById(ev.filter).name);
+        $('evoActiveTags').textContent = active.length ? active.slice(0, 3).join(' · ') : 'TURBO · ESPEJO · AURAS';
+      }
       paintOpts(opt);
     }
     /* V60.2 · Parada elegida en el selector. Sin elegir, la de CONTINUAR. `pickedStop` se borra al cambiar a otro
@@ -740,7 +753,12 @@
     function paintPause(G, S) {
       const box = $('pauseMission'); if (!box) return;
       let where = '', goal = '', bonus = '';
-      if (S && S.TRACKS) {
+      if (S && S.mode === 'bossRush') {
+        const i = Math.max(0, Math.min(S.ROUNDS.length - 1, S.roundIndex | 0));
+        where = 'TORNEO DE JEFES · RONDA ' + (i + 1) + ' / ' + S.ROUNDS.length;
+        goal = S.boss ? ('VS ' + S.boss.name) : S.ROUNDS[i].name;
+        bonus = 'PATADA/DASH hace PARRY a proyectiles · F/Q lanza ⚡ ONDA ESTELAR (100 %)';
+      } else if (S && S.TRACKS) {
         const i = Math.max(0, Math.min(S.TRACKS.length - 1, S.trackIndex | 0)), tr = S.TRACKS[i];
         where = 'PISTA DE CROSS · PISTA ' + (i + 1) + ' / ' + S.TRACKS.length; goal = tr.title; bonus = tr.subtitle || '';
       } else if (S && S.SECTIONS) {
@@ -927,6 +945,119 @@
       show('result');
     }
 
+    /* ---------- V60.20 · Centro Evolution y Resultados del Torneo de Jefes ---------- */
+    const EVO_MODS = [
+      { key: 'speedrun', icon: '⏱️', name: 'MODO SPEEDRUN', desc: 'Cronómetro de milisegundos, parciales por tramo con delta y tecla R para reinicio rápido.' },
+      { key: 'turbo', icon: '⚡', name: 'MODO TURBO ×1.35', desc: 'Acelera la acción un 35 % en campaña y Torneo de Jefes para adrenalina pura.' },
+      { key: 'mirror', icon: '🪞', name: 'MODO ESPEJO', desc: 'Invierte el mundo y los controles horizontales (← / →) para redescubrir cada nivel.' }
+    ];
+    function paintEvolution() {
+      const EV = NS.Evolution, save = cb.getSave && cb.getSave();
+      if (!EV) return;
+      const cfg = (save && save.evolution) || EV.DEFAULT_CFG;
+      const br = (save && save.bossRush) || {};
+      const statsEl = $('evoBrStats');
+      if (statsEl) {
+        if ((br.bestRound | 0) > 0) {
+          const parts = [];
+          if (br.wins) parts.push('🏆 ' + br.wins + (br.wins === 1 ? ' VICTORIA' : ' VICTORIAS'));
+          parts.push('MEJOR RONDA ' + br.bestRound + '/6');
+          if (br.bestRank) parts.push('RANGO ' + br.bestRank);
+          if (br.bestTime) parts.push(EV.fmtSpeedTime(br.bestTime));
+          if (br.bestScore) parts.push(br.bestScore + ' PTS');
+          statsEl.textContent = 'RÉCORD: ' + parts.join(' · ');
+        } else {
+          statsEl.textContent = 'SIN RÉCORD TODAVÍA · +25 ◆ POR RONDA + BONO DE CAMPEONA';
+        }
+      }
+      const modsEl = $('evoMods');
+      if (modsEl) {
+        modsEl.innerHTML = EVO_MODS.map((m) => {
+          const on = !!cfg[m.key];
+          return '<button type="button" class="evoChip' + (on ? ' on' : '') + '" data-evo-mod="' + m.key + '" aria-pressed="' + on + '">' +
+            '<b>' + m.icon + ' ' + esc(m.name) + '</b><small>' + esc(m.desc) + '</small>' +
+            '<span class="evoState">' + (on ? 'ACTIVO' : 'APAGADO') + '</span></button>';
+        }).join('');
+        for (const b of modsEl.querySelectorAll('[data-evo-mod]')) {
+          b.onclick = () => { const k = b.dataset.evoMod; cb.setEvolution && cb.setEvolution(k, !cfg[k]); paintEvolution(); };
+        }
+      }
+      const aurasEl = $('evoAuras');
+      if (aurasEl) {
+        aurasEl.innerHTML = EV.AURAS.map((a) => {
+          const on = (cfg.aura || 'clasica') === a.id;
+          const bg = a.rainbow
+            ? 'linear-gradient(90deg,#ff5fa2,#fde047,#34d399,#38bdf8,#c084fc)'
+            : 'linear-gradient(90deg,' + a.col + ',' + a.col2 + ')';
+          return '<button type="button" class="evoChip' + (on ? ' on' : '') + '" data-evo-aura="' + a.id + '" aria-pressed="' + on + '">' +
+            '<b>' + a.icon + ' ' + esc(a.name) + '</b><small>' + esc(a.desc) + '</small>' +
+            '<i class="evoSwatch" style="background:' + bg + '" aria-hidden="true"></i>' +
+            '<span class="evoState">' + (on ? 'ACTIVA' : 'ELEGIR') + '</span></button>';
+        }).join('');
+        for (const b of aurasEl.querySelectorAll('[data-evo-aura]')) {
+          b.onclick = () => { cb.setEvolution && cb.setEvolution('aura', b.dataset.evoAura); paintEvolution(); };
+        }
+      }
+      const filtersEl = $('evoFilters');
+      if (filtersEl) {
+        filtersEl.innerHTML = EV.FILTERS.map((f) => {
+          const on = (cfg.filter || 'original') === f.id;
+          return '<button type="button" class="evoChip' + (on ? ' on' : '') + '" data-evo-filter="' + f.id + '" aria-pressed="' + on + '">' +
+            '<b>' + f.icon + ' ' + esc(f.name) + '</b><small>' + esc(f.desc) + '</small>' +
+            '<span class="evoState">' + (on ? 'ACTIVO' : 'APLICAR') + '</span></button>';
+        }).join('');
+        for (const b of filtersEl.querySelectorAll('[data-evo-filter]')) {
+          b.onclick = () => { cb.setEvolution && cb.setEvolution('filter', b.dataset.evoFilter); paintEvolution(); };
+        }
+      }
+    }
+    function showEvolution() {
+      paintEvolution();
+      show('evolutionPanel');
+    }
+    function showBossRushResult(e) {
+      const s = (e && e.summary) || {}, EV = NS.Evolution;
+      const tStr = EV ? EV.fmtSpeedTime(s.time || 0) : fmtTime(s.time || 0);
+      const totalR = s.totalRounds || 6;
+      const nextButton = $('nextSchoolMission');
+      if (nextButton) nextButton.hidden = true;
+      $('retry').classList.remove('secondary');
+      const statsLine = 'Tiempo ' + tStr + ' · ' + (s.score || 0) + ' pts · ' +
+        plural(s.parries || 0, 'parry', 'parries') + ' · ' +
+        plural(s.supersUsed || 0, 'Onda Estelar', 'Ondas Estelares') + ' · Estilo máx. ' + esc(s.peakStyle || 'D');
+      const bankLine = e && e.gemsEarned > 0
+        ? '<br><small>+' + (e.gemsEarned | 0) + ' cristales al banco · total ' + (e.bank | 0) + ' ◆</small>'
+        : '';
+      const practiceLine = e && e.practice ? '<br><small>Práctica · el progreso y los récords del torneo se conservan.</small>' : '';
+      if (e && e.won) {
+        const rk = s.rank || 'A';
+        const rkClass = rk.startsWith('S') ? 'rS' : 'r' + rk;
+        const stars = (rk === 'S+' || rk === 'S') ? 3 : (rk === 'A' || rk === 'B') ? 2 : 1;
+        $('resultTag').textContent = 'TORNEO DE JEFES · ' + totalR + ' / ' + totalR + ' COMPLETADO';
+        $('resultTitle').innerHTML = '¡CAMPEONA<br><span>DEL TORNEO!</span>';
+        $('resultStars').innerHTML = '<span class="on">★</span>'.repeat(stars) + '<span>★</span>'.repeat(3 - stars);
+        $('resultText').innerHTML = esc('¡Sofía, Luna y Morita derrotaron a los 6 jefes consecutivos y vencieron a Doña Tóxica en su Moto Turbo!') +
+          '<br><br>' + statsLine +
+          '<br><span class="rankBadge ' + rkClass + '">' + esc(rk) + '</span> <b>CALIFICACIÓN ' + esc(rk) + '</b>' +
+          (e.improved ? ' · ¡NUEVO RÉCORD!' : '') + bankLine + practiceLine;
+        $('retry').textContent = 'JUGAR OTRO TORNEO';
+        $('retry').dataset.mode = 'again'; $('retry').dataset.mission = 'bossrush'; delete $('retry').dataset.tramo;
+      } else {
+        const curRound = Math.min(totalR, (s.roundsCleared | 0) + 1);
+        $('resultTag').textContent = 'TORNEO DE JEFES · RONDA ' + curRound + ' DE ' + totalR;
+        $('resultTitle').innerHTML = 'FIN DEL<br><span>TORNEO</span>';
+        $('resultStars').innerHTML = '';
+        $('resultText').innerHTML = esc('Superaste ' + (s.roundsCleared | 0) + ' de ' + totalR + ' rondas. Usa PATADA o DASH contra proyectiles para hacer PARRY y cargar ⚡ ONDA ESTELAR más rápido.') +
+          '<br><br>' + statsLine + bankLine + practiceLine;
+        $('retry').textContent = 'REINTENTAR TORNEO';
+        $('retry').dataset.mode = 'retry';
+      }
+      $('resultItems').innerHTML = '';
+      if ($('postCredits')) $('postCredits').hidden = true;
+      if ($('rollCredits')) $('rollCredits').hidden = true;
+      show('result');
+    }
+
     /* ---------- V60 · Progreso: porcentaje, estadísticas y logros ---------- */
     const fmtPlayed = (t) => { const m = Math.floor((t || 0) / 60), h = Math.floor(m / 60); return h ? h + ' h ' + String(m % 60).padStart(2, '0') + ' min' : m ? m + ' min' : 'menos de 1 min'; };
     function showProgress() {
@@ -1080,6 +1211,12 @@
       $('btnOptions').onclick = () => { cb.click(); showOptions('menu'); };
       if ($('btnShop')) $('btnShop').onclick = () => { cb.click(); showShop(); };
       if ($('shopBack')) $('shopBack').onclick = () => { cb.click(); cb.menu(); };
+      // V60.20 · Centro Evolution y acceso directo al Torneo de Jefes.
+      if ($('btnEvolution')) $('btnEvolution').onclick = () => { cb.click(); showEvolution(); };
+      if ($('btnQuickEvo')) $('btnQuickEvo').onclick = () => { cb.click(); showEvolution(); };
+      if ($('btnQuickBossRush')) $('btnQuickBossRush').onclick = () => { cb.click(); cb.startBossRush && cb.startBossRush(); };
+      if ($('btnStartBossRush')) $('btnStartBossRush').onclick = () => { cb.click(); cb.startBossRush && cb.startBossRush(); };
+      if ($('evoBack')) $('evoBack').onclick = () => { cb.click(); cb.menu(); };
       $('poptMore').onclick = () => { cb.click(); showOptions('pausePanel'); };
       $('optBack').onclick = () => { cb.click(); show(optReturn); };
       for (const b of document.querySelectorAll('#optionsPanel [data-opt]')) b.onclick = () => cb.option(b.dataset.opt);
@@ -1138,7 +1275,7 @@
       }, true);
     })();
 
-    return { showCineCard, achievement, menuNotice, showProgress, showCredits, titleProgress, titleReady, show, toast, chapter, sign, itemCard, hurtFlash, tick, clearOverlays, hud, paintMenu, paintOpts, showIntro, showCinematic, showBossCinematic, bossCinematicIndex: kind => BOSS_CINEMATICS[kind]?.saveIndex, showOptions, bossCinematicActive: () => activePanel === 'bossCinematic', showGuide: () => show('guide'), showGameOver, showVictory, showChaseResult, showCrossResult, showShop, setLoading, setPlaying, fmtTime, paintPause, padNav, usingPad };
+    return { showCineCard, achievement, menuNotice, showProgress, showCredits, titleProgress, titleReady, show, toast, chapter, sign, itemCard, hurtFlash, tick, clearOverlays, hud, paintMenu, paintOpts, showIntro, showCinematic, showBossCinematic, bossCinematicIndex: kind => BOSS_CINEMATICS[kind]?.saveIndex, showOptions, bossCinematicActive: () => activePanel === 'bossCinematic', showGuide: () => show('guide'), showGameOver, showVictory, showChaseResult, showCrossResult, showShop, showEvolution, showBossRushResult, setLoading, setPlaying, fmtTime, paintPause, padNav, usingPad };
   }
 
   NS.UI = { createUI };

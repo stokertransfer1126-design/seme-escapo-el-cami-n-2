@@ -6364,8 +6364,9 @@
     }
   }
 
-  /* V60.19 · Edición Premium: estelas de dash/fiebre, números flotantes de combate/cristales,
-     barra cinemática universal de jefes (con drenaje blanco retardado) y post-procesado sutil en pantalla.
+  /* V60.19 + V60.20 · Edición Premium & Evolution: estelas con Aura personalizable, números flotantes,
+     medidor de Estilo en vivo (D → SSS), cronómetro Speedrun con parciales, barra universal de jefes,
+     Modo Espejo horizontal y post-procesado sutil en pantalla.
      100 % capa visual: nunca modifica física ni estado de simulación (cero deriva en replays). */
   const PFX = {
     runRef: null,
@@ -6374,13 +6375,21 @@
     prevGems: 0,
     prevCombo: 0,
     prevLives: 0,
+    prevKills: 0,
     prevShield: false,
     popups: [],
     afterimages: [],
     lastGhostT: -9,
     bossTrailId: null,
-    bossTrailHp: 0
+    bossTrailHp: 0,
+    style: null
   };
+  function colorA(col, a) {
+    if (!col) return 'rgba(255,255,255,' + a + ')';
+    if (col[0] === '#') return hexA(col, a);
+    if (col.startsWith('hsl(')) return 'hsla(' + col.slice(4, -1) + ',' + a + ')';
+    return col;
+  }
   function activeFeverInfo(P) {
     if (!P || P.dead) return null;
     if (P.hyperBlox) return { col: '#ffe566', col2: '#78f5ff', label: 'HYPER BLOX' };
@@ -6397,7 +6406,7 @@
     PFX.popups.push({ x, y, label, col, big: !!big, age: 0, dur: big ? 1.12 : 0.85, vx: (Math.random() - 0.5) * 18 });
   }
   function updatePremiumFx(G, T) {
-    const r = G.run, P = G.P;
+    const r = G.run, P = G.P, EV = NS.Evolution;
     if (!r || !P) return;
     if (PFX.runRef !== r) {
       PFX.runRef = r;
@@ -6406,39 +6415,54 @@
       PFX.prevGems = r.gems | 0;
       PFX.prevCombo = r.combo | 0;
       PFX.prevLives = r.lives | 0;
+      PFX.prevKills = r.kills | 0;
       PFX.prevShield = !!P.shield;
       PFX.popups.length = 0;
       PFX.afterimages.length = 0;
       PFX.lastGhostT = -9;
       PFX.bossTrailId = null;
       PFX.bossTrailHp = 0;
+      PFX.style = EV ? EV.createStyleMeter() : null;
       return;
     }
     const dt = Math.max(0, Math.min(0.06, T - PFX.lastT));
     PFX.lastT = T;
+    if (EV && PFX.style && G.state === 'playing') EV.tickStyle(PFX.style, dt);
     if (G.state === 'playing' && !P.dead) {
       const dGems = (r.gems | 0) - PFX.prevGems;
       const dScore = (r.score | 0) - PFX.prevScore;
       const dLives = (r.lives | 0) - PFX.prevLives;
-      if (dGems > 0) pushPopup(P.x + (Math.random() - 0.5) * 14, P.y - P.h * 0.65, '+' + dGems + ' ◆', '#7ef2ff', false);
-      else if (dScore >= 80) pushPopup(P.x + (Math.random() - 0.5) * 18, P.y - P.h * 0.72, '+' + dScore, dScore >= 250 ? '#ffe566' : '#fff3c4', dScore >= 250);
+      const dKills = (r.kills | 0) - PFX.prevKills;
+      if (dGems > 0) {
+        pushPopup(P.x + (Math.random() - 0.5) * 14, P.y - P.h * 0.65, '+' + dGems + ' ◆', '#7ef2ff', false);
+        if (EV && PFX.style) EV.addStyle(PFX.style, 'gem', 7 * Math.min(3, dGems));
+      } else if (dScore >= 80) {
+        pushPopup(P.x + (Math.random() - 0.5) * 18, P.y - P.h * 0.72, '+' + dScore, dScore >= 250 ? '#ffe566' : '#fff3c4', dScore >= 250);
+      }
+      if (dKills > 0 && EV && PFX.style) EV.addStyle(PFX.style, P.dashT > 0 ? 'dashKill' : P.kickT > 0 ? 'kickKill' : 'stomp', 24 * dKills);
+      else if (dScore >= 120 && EV && PFX.style) EV.addStyle(PFX.style, 'bonus', 16);
       if ((r.combo | 0) > PFX.prevCombo && (r.combo === 3 || r.combo === 5 || r.combo === 8 || (r.combo >= 10 && r.combo % 5 === 0))) {
         pushPopup(P.x, P.y - P.h - 14, '¡COMBO ×' + G.mult() + '!', '#d9ff65', true);
+        if (EV && PFX.style) EV.addStyle(PFX.style, 'combo', 22);
       }
       if (dLives > 0) pushPopup(P.x, P.y - P.h - 10, '♥ +' + dLives + ' VIDA', '#ff82a9', true);
+      if (dLives < 0 && EV && PFX.style) EV.hurtStyle(PFX.style);
       if (P.shield && !PFX.prevShield) pushPopup(P.x, P.y - P.h - 10, '◈ ¡ESCUDO!', '#69f0e8', true);
 
-      // Estela de velocidad durante dash, patada rápida o modos especiales (Fever)
+      // Estela de velocidad con paleta del Aura Evolution elegida
       const fever = activeFeverInfo(P);
+      const auraId = (G.evo && G.evo.aura) || ropt.aura || 'clasica';
+      const [aCol1, aCol2] = EV ? EV.auraColor(auraId, T) : ['#69f0ff', '#ffd866'];
       const speed = Math.hypot(P.vx || 0, P.vy || 0);
-      const fastTrail = (P.dashT > 0) || (P.kickT > 0.08 && speed > 170) || (fever && speed > 210);
+      const highStyle = !!(PFX.style && PFX.style.tierIndex >= 4);
+      const fastTrail = (P.dashT > 0) || (P.kickT > 0.08 && speed > 170) || ((fever || highStyle) && speed > 210);
       if (fastTrail && qScale >= 0.65 && T - PFX.lastGhostT >= (P.dashT > 0 ? 0.024 : 0.048)) {
         PFX.lastGhostT = T;
         if (PFX.afterimages.length >= 12) PFX.afterimages.shift();
         PFX.afterimages.push({
           x: P.x, y: P.y, w: P.w || 28, h: P.h || 46, face: P.face || 1,
           age: 0, dur: P.dashT > 0 ? 0.24 : 0.20,
-          col: fever ? fever.col : P.dashT > 0 ? '#69f0ff' : '#ffd866'
+          col: fever ? fever.col : auraId !== 'clasica' ? (P.dashT > 0 ? aCol1 : aCol2) : (P.dashT > 0 ? '#69f0ff' : '#ffd866')
         });
       }
     }
@@ -6446,6 +6470,7 @@
     PFX.prevGems = r.gems | 0;
     PFX.prevCombo = r.combo | 0;
     PFX.prevLives = r.lives | 0;
+    PFX.prevKills = r.kills | 0;
     PFX.prevShield = !!P.shield;
 
     for (let i = PFX.popups.length - 1; i >= 0; i--) {
@@ -6469,9 +6494,9 @@
       const a = f * 0.42;
       const r = g.w * 0.56 * (0.86 + f * 0.14);
       const gr = ctx.createRadialGradient(g.x, g.y - 4, 2, g.x, g.y - 4, g.h * 0.72);
-      gr.addColorStop(0, hexA(g.col, a));
-      gr.addColorStop(0.6, hexA(g.col, a * 0.45));
-      gr.addColorStop(1, hexA(g.col, 0));
+      gr.addColorStop(0, colorA(g.col, a));
+      gr.addColorStop(0.6, colorA(g.col, a * 0.45));
+      gr.addColorStop(1, colorA(g.col, 0));
       ctx.fillStyle = gr;
       ctx.beginPath();
       ctx.ellipse(g.x, g.y - 3, r * 1.15, g.h * 0.52, 0, 0, Math.PI * 2);
@@ -6483,6 +6508,7 @@
   }
   function drawFloatingPopups(G, T) {
     if (!PFX.popups.length) return;
+    const mirror = !!(G.evo && G.evo.mirror && G.state !== 'menu');
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -6492,7 +6518,7 @@
       const alpha = frac > 0.65 ? Math.max(0, 1 - (frac - 0.65) / 0.35) : 1;
       ctx.save();
       ctx.translate(p.x, p.y);
-      ctx.scale(pop, pop);
+      ctx.scale(mirror ? -pop : pop, pop);
       ctx.globalAlpha = alpha;
       const sz = p.big ? 13.5 : 11.5;
       ctx.font = '900 ' + sz + 'px system-ui,-apple-system,Segoe UI,sans-serif';
@@ -6565,10 +6591,82 @@
     }
     ctx.restore();
   }
+  /* V60.20 · HUD Evolution: medidor de Estilo arcade (D→SSS), cronómetro Speedrun y etiquetas Turbo/Espejo. */
+  function drawEvolutionHud(G, T) {
+    if (G.state !== 'playing' || !G.P || !G.run) return;
+    const EV = NS.Evolution;
+    if (!EV) return;
+    const W = cw / dpr, H = ch / dpr;
+    if (W < 300 || H < 260) return;
+    const compact = W < 680;
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 1) Medidor de Estilo en vivo (borde derecho debajo del HUD de cristales/vida).
+    const sm = PFX.style;
+    if (sm && sm.pts >= 4) {
+      const info = EV.styleInfo(sm);
+      const bw = compact ? 74 : 88, bh = compact ? 56 : 64;
+      const bx = W - bw - (compact ? 10 : 16);
+      const by = compact ? 132 : 114;
+      const pop = sm.popT > 0 ? 1 + (sm.popT / 0.28) * 0.14 : 1;
+      const col = info.tier.rainbow ? `hsl(${Math.floor((T * 180) % 360)},95%,68%)` : info.tier.col;
+      ctx.save();
+      ctx.translate(bx + bw / 2, by + bh / 2);
+      ctx.scale(pop, pop);
+      fillRR(-bw / 2, -bh / 2, bw, bh, 11, 'rgba(9,15,28,0.84)');
+      ctx.strokeStyle = col; ctx.lineWidth = 1.6;
+      rr(-bw / 2, -bh / 2, bw, bh, 11); ctx.stroke();
+      text(info.tier.id, 0, -6, compact ? 22 : 26, col, 'center', 900);
+      text(info.tier.label, 0, compact ? 11 : 13, compact ? 7.2 : 8, '#e2eef8', 'center', 900);
+      const gw = bw - 18;
+      fillRR(-gw / 2, bh / 2 - 11, gw, 4.5, 2.5, 'rgba(255,255,255,0.16)');
+      if (info.frac > 0.02) fillRR(-gw / 2, bh / 2 - 11, Math.max(4, gw * info.frac), 4.5, 2.5, col);
+      ctx.restore();
+    }
+
+    // 2) Cronómetro Speedrun en vivo (esquina izquierda debajo del HUD de ruta).
+    const sr = G.evoSpeedrun;
+    if (sr) {
+      const sw = compact ? 136 : 166, sh = compact ? 42 : 48;
+      const sx = compact ? 10 : 16, sy = compact ? 118 : 114;
+      fillRR(sx, sy, sw, sh, 10, 'rgba(8,14,26,0.86)');
+      ctx.strokeStyle = '#7ef2ff'; ctx.lineWidth = 1.4;
+      rr(sx, sy, sw, sh, 10); ctx.stroke();
+      text('⏱ SPEEDRUN · [R]', sx + 10, sy + 11, 7.6, '#93c5fd', 'left', 900);
+      text(EV.fmtSpeedTime(sr.t), sx + 10, sy + (compact ? 26 : 29), compact ? 14 : 16, '#ffffff', 'left', 900);
+      if (sr.lastSplitDelta != null && sr.lastSplitT > 0) {
+        const ahead = sr.lastSplitDelta <= 0;
+        text(EV.fmtDelta(sr.lastSplitDelta), sx + sw - 10, sy + (compact ? 26 : 29), compact ? 10.5 : 11.5, ahead ? '#4ade80' : '#fb7185', 'right', 900);
+      } else if (sr.pbTotal != null) {
+        text('PB ' + EV.fmtSpeedTime(sr.pbTotal), sx + sw - 10, sy + (compact ? 26 : 29), 8.5, '#fde047', 'right', 800);
+      }
+    }
+
+    // 3) Píldora sutil de modificadores activos (TURBO / ESPEJO).
+    const evo = G.evo;
+    if (evo && (evo.turbo || evo.mirror)) {
+      const tags = [];
+      if (evo.turbo) tags.push('⚡ TURBO ×1.35');
+      if (evo.mirror) tags.push('🪞 ESPEJO');
+      const lbl = tags.join('  ·  ');
+      const tw = Math.max(96, lbl.length * 6.5 + 18);
+      const tx = compact ? 10 : 16;
+      const ty = sr ? (compact ? 166 : 168) : (compact ? 118 : 114);
+      fillRR(tx, ty, tw, 20, 7, 'rgba(18,12,34,0.82)');
+      ctx.strokeStyle = 'rgba(253,224,71,0.55)'; ctx.lineWidth = 1;
+      rr(tx, ty, tw, 20, 7); ctx.stroke();
+      text(lbl, tx + tw / 2, ty + 10.5, 8.2, '#fde047', 'center', 900);
+    }
+
+    ctx.restore();
+  }
   function drawPremiumPostFx(G, T) {
     if (G.state === 'menu' || !G.P || !G.run) return;
     const W = cw / dpr, H = ch / dpr;
-    const P = G.P, fever = activeFeverInfo(P);
+    const P = G.P, fever = activeFeverInfo(P), EV = NS.Evolution;
+    const evo = G.evo || {};
+    const [aCol1, aCol2] = EV ? EV.auraColor(evo.aura || ropt.aura || 'clasica', T) : ['#69f0ff', '#ffd866'];
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // 1. Viñeta atmosférica cinematográfica suave (enmarca la escena sin oscurecer el centro).
@@ -6580,11 +6678,11 @@
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, W, H);
     }
-    // 2. Líneas de velocidad periféricas en dash o caída rápida.
-    const fast = !P.dead && (P.dashT > 0 || (P.vy || 0) > 540 || Math.abs(P.vx || 0) > 460);
+    // 2. Líneas de velocidad periféricas en dash, caída rápida o Modo Turbo.
+    const fast = !P.dead && (P.dashT > 0 || (P.vy || 0) > 540 || Math.abs(P.vx || 0) > 460 || (evo.turbo && Math.hypot(P.vx || 0, P.vy || 0) > 220));
     if (fast && qScale >= 0.7 && ropt.shake > 0) {
       const dir = P.dashT > 0 ? (P.face || 1) : 0;
-      ctx.strokeStyle = fever ? hexA(fever.col, 0.24) : 'rgba(220,248,255,0.22)';
+      ctx.strokeStyle = fever ? colorA(fever.col, 0.24) : colorA(aCol1, 0.24);
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       for (let i = 0; i < 10; i++) {
@@ -6596,15 +6694,17 @@
       }
       ctx.stroke();
     }
-    // 3. Aura radiante de borde en modos especiales (Recreo, Fiesta, Marea, Supernova, Hyper Blox, Barranca, Metro L3).
-    if (fever) {
+    // 3. Aura radiante de borde en modos especiales (Fever) o rango SSS.
+    const sss = !!(PFX.style && PFX.style.tierIndex >= 6);
+    if (fever || sss) {
+      const c1 = fever ? fever.col : aCol1, c2 = fever ? fever.col2 : aCol2;
       const pulse = 0.55 + 0.45 * Math.sin(T * 7.5);
       const edgeW = Math.max(16, Math.min(34, W * 0.028));
       const gL = ctx.createLinearGradient(0, 0, edgeW, 0);
-      gL.addColorStop(0, hexA(fever.col, 0.26 * pulse)); gL.addColorStop(1, hexA(fever.col, 0));
+      gL.addColorStop(0, colorA(c1, 0.26 * pulse)); gL.addColorStop(1, colorA(c1, 0));
       ctx.fillStyle = gL; ctx.fillRect(0, 0, edgeW, H);
       const gR = ctx.createLinearGradient(W, 0, W - edgeW, 0);
-      gR.addColorStop(0, hexA(fever.col2, 0.26 * pulse)); gR.addColorStop(1, hexA(fever.col2, 0));
+      gR.addColorStop(0, colorA(c2, 0.26 * pulse)); gR.addColorStop(1, colorA(c2, 0));
       ctx.fillStyle = gR; ctx.fillRect(W - edgeW, 0, edgeW, H);
     }
     // 4. Pulso sutil de vida baja (1 corazón): alerta táctil sin tapar la acción.
@@ -6651,7 +6751,12 @@
       const z = Math.max(C25.z + C25.punch, need);
       if (z > 1.0005) { k = k0 * z; ox = Math.round(z * ox + (1 - z) * px); oy = Math.round(z * oy + (1 - z) * py); }
     }
-    if (roll) { ctx.setTransform(1, 0, 0, 1, cw / 2, ch / 2); ctx.rotate(roll); ctx.transform(k, 0, 0, k, ox - cw / 2, oy - ch / 2); }
+    const mirrorWorld = !!(G.evo && G.evo.mirror && G.state !== 'menu');
+    if (mirrorWorld) {
+      ctx.setTransform(-1, 0, 0, 1, cw, 0);
+      if (roll) { ctx.translate(cw / 2, ch / 2); ctx.rotate(roll); ctx.transform(k, 0, 0, k, ox - cw / 2, oy - ch / 2); }
+      else ctx.transform(k, 0, 0, k, ox, oy);
+    } else if (roll) { ctx.setTransform(1, 0, 0, 1, cw / 2, ch / 2); ctx.rotate(roll); ctx.transform(k, 0, 0, k, ox - cw / 2, oy - ch / 2); }
     else ctx.setTransform(k, 0, 0, k, ox, oy);
     const WM = ctx.getTransform();   // mundo → pantalla, para los efectos que se dibujan en píxeles de pantalla
     const V = { x1: G.cam.x - 40, x2: G.cam.x + v.w + 40, y1: G.cam.y - 60, y2: G.cam.y + v.h + 60 };
@@ -6729,6 +6834,7 @@
     drawSubmarinoHud(G, T);
     drawHuentitanMetroHud(G, T);
     drawUniversalBossHud(G, T);
+    drawEvolutionHud(G, T);
     if (debug) drawDebug(G);
     if (G.transition) {
       const tr = G.transition, a = 1 - Math.abs(tr.t / tr.dur - 0.45) / 0.45;

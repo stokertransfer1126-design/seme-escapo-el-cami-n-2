@@ -1,3 +1,19 @@
+# V60.20.0 · Edición Evolution (Torneo de Jefes 6 Rondas, Medidor de Estilo D→SSS, Centro Evolution, Speedrun, Turbo/Espejo, Auras y Filtros)
+
+- **Nuevo modo arcade · ⚔️ Torneo de Jefes (Boss Rush Arena · 6 rondas) (`js/core/boss_rush.js`, `js/app/boss_rush_render.js`):**
+  - Arena multinivel con 6 jefes consecutivos en escenarios temáticos: **Perro Furioso**, **El Maestro Enojón** (sprites animados desde `atlas.png`), **Dueño del Perro**, **Poseidón · Rey del Mar**, **Emperador Marciano** y la jefa final inédita **Doña Tóxica · Moto Turbo** (con pasadas turbo, chanclas búmeran y barriles).
+  - **Mecánicas nuevas de combate:** doble salto, plataformas trampolín, **PARRY** con patada o *dash* para romper proyectiles (`+180 pts`, `+16` de Super), asistencia de **Luna y Morita** (aturde al jefe y suelta orbes de vida/energía), **⚡ Onda Estelar [F / Q / botón ⚡ SUPER]** al 100 % que limpia proyectiles e inflige daño masivo, Fase II al ≤50 % HP, cámara lenta al K.O., calificación `C → S+` y recompensa de cristales directo al banco (`+25 ◆` por ronda + bono de campeona).
+- **Sistema Evolution y Medidor de Estilo en vivo (`js/core/evolution.js`, `js/app/render.js`, `js/app/ui.js`, `js/app/main.js`, `css/v60_pro.css`):**
+  - **Medidor de Estilo Arcade (`D → C → B → A → S → SS → SSS`):** recompensa variedad de acciones en toda la campaña y el Torneo de Jefes con halo especial al alcanzar `SSS` (100 % opt-in en capa visual durante campaña para mantener determinismo de replays).
+  - **Centro Evolution (`#evolutionPanel` + accesos rápidos `.evoQuickBar` y `⚡ MODOS`):**
+    - **⏱️ Modo Speedrun:** cronómetro de milisegundos, parciales por tramo con delta frente a tu récord personal (`PB`) y reinicio rápido con la tecla **`R`**.
+    - **⚡ Modo Turbo ×1.35:** acelera la acción un 35 % en campaña y Torneo de Jefes.
+    - **🪞 Modo Espejo:** invierte horizontalmente el mundo y los controles `← / →` en niveles de plataformas (manteniendo HUD y popups siempre legibles).
+    - **Estudio de Auras de Sofía (5 estilos):** Clásica, Solar, Galáctica, Esmeralda y **Arcoíris** animada aplicada a estelas, *dash*, fiebre y Onda Estelar.
+    - **Filtros de Atmósfera GPU (5 estilos):** Original HD, **Neón Cyber**, **Cine Dorado**, **Arcade CRT** (con *scanlines*) y **Noche Estelar**.
+- **Banda sonora y efectos nuevos (`js/app/audio.js`):**
+  - Nuevo tema sintético de combate **`bossrush` a 152 BPM** con doble bombo y 5 SFX dedicados (`superBlast`, `styleUp`, `bossKo`, `roundStart`, `parry`).
+
 # V60.19.0 · Edición Premium Completa (Game Feel AAA, Audio Masterizado, HUD/Menú Pro y ZIP Optimizado)
 
 - **Correcciones críticas de QA (P1 / P2 / P3):**
