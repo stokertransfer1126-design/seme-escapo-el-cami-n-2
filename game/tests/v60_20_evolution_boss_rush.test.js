@@ -181,29 +181,35 @@ test('V60.20.0: Audio añade tema synth bossrush y 5 SFX nuevos; BossRushRender 
     assert.ok(fs.existsSync(path.join(ROOT, rel)), 'BossRushRender referencia asset faltante: ' + rel);
   }
 
-  // Input resguarda mirrorMode para no invertir controles en modos no espejados.
+  // Input resguarda mirrorMode para no invertir controles en modos no espejados (Calzada / Cross),
+  // pero SÍ invierte en Boss Rush porque boss_rush_render.js espeja horizontalmente la arena.
   const inpSrc = read('js/app/input.js');
   assert.ok(inpSrc.includes('consumeRestart'), 'input.js debe exportar consumeRestart (tecla R)');
-  assert.ok(inpSrc.includes('superPressed'), 'input.js debe exponer superPressed (F / Q / táctil)');
-  assert.ok(inpSrc.includes("!cl.contains('bossRushMode')"), 'mirrorMode no debe invertir controles en Boss Rush');
+  assert.ok(inpSrc.includes('superPressed'), 'input.js debe exponer superPressed (F / Q / LT / táctil)');
+  assert.ok(inpSrc.includes("!cl.contains('chaseMode') && !cl.contains('crossMode')"), 'mirrorMode resguarda Calzada y Cross');
+  assert.ok(!inpSrc.includes("!cl.contains('bossRushMode')"), 'mirrorMode sí invierte controles en Boss Rush para coincidir con el canvas espejado');
 });
 
-test('V60.20.0: HTML, CSS, config.js y Service Worker sincronizados para Edición Evolution', () => {
+test('V60.20.0: HTML, CSS, config.js y Service Worker sincronizados para Edición Evolution y Maestra', () => {
   const html = read('Se_Me_Fue_El_Camion.html');
   const css = read('css/v60_pro.css');
   const sw = read('sw.js');
 
-  assert.equal(NS.CONFIG.version, '60.20.0');
-  assert.match(sw, /CACHE_PREFIX \+ '60\.20\.0'/);
-  for (const id of ['evolutionPanel', 'btnQuickBossRush', 'btnQuickEvo', 'btnEvolution', 'btnStartBossRush', 'evoMods', 'evoAuras', 'evoFilters']) {
+  assert.equal(NS.CONFIG.version, '60.21.0');
+  assert.match(sw, /CACHE_PREFIX \+ '60\.21\.0'/);
+  for (const id of ['evolutionPanel', 'btnQuickBossRush', 'btnQuickEvo', 'btnEvolution', 'btnStartBossRush', 'evoMods', 'evoAuras', 'evoFilters', 'evoReset']) {
     assert.ok(html.includes('id="' + id + '"'), 'HTML falta #' + id);
   }
   assert.ok(html.includes('data-key="super"'), 'HTML incluye botón táctil ⚡ SUPER');
   for (const cls of ['filter-cyberpunk', 'filter-dorado', 'filter-retro', 'filter-nocturno', 'bossRushMode']) {
     assert.ok(css.includes(cls), 'v60_pro.css falta .' + cls);
   }
-  for (const mod of ['css/v60_pro.css', 'js/core/config.js', 'js/core/evolution.js', 'js/core/boss_rush.js', 'js/app/render.js', 'js/app/boss_rush_render.js', 'js/app/input.js', 'js/app/audio.js', 'js/app/ui.js', 'js/app/main.js']) {
-    assert.ok(html.includes(mod + '?v=60.20.0'), 'HTML v=60.20.0: ' + mod);
-    assert.ok(sw.includes('"' + mod + '?v=60.20.0"'), 'SW v=60.20.0: ' + mod);
+  for (const [mod, v] of [
+    ['css/v60_pro.css', '60.21.0'], ['js/core/config.js', '60.21.0'], ['js/core/evolution.js', '60.20.0'],
+    ['js/core/boss_rush.js', '60.21.0'], ['js/app/render.js', '60.21.0'], ['js/app/boss_rush_render.js', '60.21.0'],
+    ['js/app/input.js', '60.21.0'], ['js/app/audio.js', '60.20.0'], ['js/app/ui.js', '60.21.0'], ['js/app/main.js', '60.21.0']
+  ]) {
+    assert.ok(html.includes(mod + '?v=' + v), 'HTML v=' + v + ': ' + mod);
+    assert.ok(sw.includes('"' + mod + '?v=' + v + '"'), 'SW v=' + v + ': ' + mod);
   }
 });

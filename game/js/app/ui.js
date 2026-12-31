@@ -757,7 +757,7 @@
         const i = Math.max(0, Math.min(S.ROUNDS.length - 1, S.roundIndex | 0));
         where = 'TORNEO DE JEFES · RONDA ' + (i + 1) + ' / ' + S.ROUNDS.length;
         goal = S.boss ? ('VS ' + S.boss.name) : S.ROUNDS[i].name;
-        bonus = 'PATADA/DASH hace PARRY a proyectiles · F/Q lanza ⚡ ONDA ESTELAR (100 %)';
+        bonus = 'PATADA/DASH hace PARRY a proyectiles · F/Q/LT lanza ⚡ ONDA ESTELAR (100 %)';
       } else if (S && S.TRACKS) {
         const i = Math.max(0, Math.min(S.TRACKS.length - 1, S.trackIndex | 0)), tr = S.TRACKS[i];
         where = 'PISTA DE CROSS · PISTA ' + (i + 1) + ' / ' + S.TRACKS.length; goal = tr.title; bonus = tr.subtitle || '';
@@ -1039,7 +1039,7 @@
         $('resultText').innerHTML = esc('¡Sofía, Luna y Morita derrotaron a los 6 jefes consecutivos y vencieron a Doña Tóxica en su Moto Turbo!') +
           '<br><br>' + statsLine +
           '<br><span class="rankBadge ' + rkClass + '">' + esc(rk) + '</span> <b>CALIFICACIÓN ' + esc(rk) + '</b>' +
-          (e.improved ? ' · ¡NUEVO RÉCORD!' : '') + bankLine + practiceLine;
+          (e.improved ? ' · ¡NUEVO RÉCORD!' : '') + bankLine + practiceLine + achLine(e && e.achievements);
         $('retry').textContent = 'JUGAR OTRO TORNEO';
         $('retry').dataset.mode = 'again'; $('retry').dataset.mission = 'bossrush'; delete $('retry').dataset.tramo;
       } else {
@@ -1048,7 +1048,7 @@
         $('resultTitle').innerHTML = 'FIN DEL<br><span>TORNEO</span>';
         $('resultStars').innerHTML = '';
         $('resultText').innerHTML = esc('Superaste ' + (s.roundsCleared | 0) + ' de ' + totalR + ' rondas. Usa PATADA o DASH contra proyectiles para hacer PARRY y cargar ⚡ ONDA ESTELAR más rápido.') +
-          '<br><br>' + statsLine + bankLine + practiceLine;
+          '<br><br>' + statsLine + bankLine + practiceLine + achLine(e && e.achievements);
         $('retry').textContent = 'REINTENTAR TORNEO';
         $('retry').dataset.mode = 'retry';
       }
@@ -1061,16 +1061,22 @@
     /* ---------- V60 · Progreso: porcentaje, estadísticas y logros ---------- */
     const fmtPlayed = (t) => { const m = Math.floor((t || 0) / 60), h = Math.floor(m / 60); return h ? h + ' h ' + String(m % 60).padStart(2, '0') + ' min' : m ? m + ' min' : 'menos de 1 min'; };
     function showProgress() {
-      const PR = NS.Progress, save = cb.getSave && cb.getSave();
+      const PR = NS.Progress, EV = NS.Evolution, save = cb.getSave && cb.getSave();
       if (!PR || !save) return;
       PR.ensure(save);
-      const c = PR.completion(save), st = save.stats, ch = save.chase || {};
+      const c = PR.completion(save), st = save.stats, ch = save.chase || {}, br = save.bossRush || {};
+      const srPbs = save.speedrunPbs && typeof save.speedrunPbs === 'object' ? Object.values(save.speedrunPbs).filter((p) => p && p.total > 0) : [];
+      const fastestSr = srPbs.length ? Math.min(...srPbs.map((p) => p.total)) : 0;
+      const brLabel = br.bestRank ? ('Rango ' + br.bestRank + (br.bestTime && EV ? ' · ' + EV.fmtSpeedTime(br.bestTime) : '') + (br.wins ? ' (' + br.wins + '🏆)' : ''))
+        : br.bestRound ? ('Ronda ' + br.bestRound + '/6') : '—';
+      const srLabel = srPbs.length && EV ? (srPbs.length + (srPbs.length === 1 ? ' mundo · ' : ' mundos · ') + EV.fmtSpeedTime(fastestSr)) : '—';
       $('progPct').textContent = c.pct + ' %';
       $('progPctBar').style.width = c.pct + '%';
       $('progParts').innerHTML = c.parts.map((q) => '<li class="' + (q.have >= q.of ? 'full' : '') + '"><b>' + q.have + ' / ' + q.of + '</b><span>' + esc(q.label) + '</span></li>').join('');
       const rows = [['TIEMPO JUGADO', fmtPlayed(st.time)], ['ENEMIGOS', st.kills], ['JEFES', st.bosses], ['CRISTALES AL BANCO', st.gems + ' ◆'],
         ['AYUDAS DE LAS GATAS', st.cats], ['DERRIBOS', st.takedowns], ['CAÍDAS', st.deaths], ['LLEGADAS', (save.wins | 0) + (ch.wins | 0)],
-        ['RÉCORD', (save.bestScore | 0) + ' pts'], ['MEJOR TIEMPO', save.bestTime ? fmtTime(save.bestTime) : '—']];
+        ['RÉCORD', (save.bestScore | 0) + ' pts'], ['MEJOR TIEMPO', save.bestTime ? fmtTime(save.bestTime) : '—'],
+        ['TORNEO DE JEFES', brLabel], ['RÉCORDS SPEEDRUN', srLabel]];
       const ranks = PR.ORDER.map((id) => { const r = save.ranks && save.ranks[id]; return '<span class="progRank" title="' + esc(worldNames[id]) + '"><span class="rankBadge' + (r ? ' r' + r : '') + '">' + (r || '–') + '</span>' + esc(worldNames[id].replace(/^(LA|EL|LAS|LOS) /, '')) + '</span>'; }).join('');
       $('progStats').innerHTML = rows.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(String(v)) + '</dd></div>').join('') +
         '<div class="progRanks"><dt>MEJOR CALIFICACIÓN DE CADA MUNDO</dt><dd>' + ranks + '</dd></div>';
@@ -1211,12 +1217,25 @@
       $('btnOptions').onclick = () => { cb.click(); showOptions('menu'); };
       if ($('btnShop')) $('btnShop').onclick = () => { cb.click(); showShop(); };
       if ($('shopBack')) $('shopBack').onclick = () => { cb.click(); cb.menu(); };
-      // V60.20 · Centro Evolution y acceso directo al Torneo de Jefes.
+      // V60.20 / V60.21 · Centro Evolution y acceso directo al Torneo de Jefes.
       if ($('btnEvolution')) $('btnEvolution').onclick = () => { cb.click(); showEvolution(); };
       if ($('btnQuickEvo')) $('btnQuickEvo').onclick = () => { cb.click(); showEvolution(); };
       if ($('btnQuickBossRush')) $('btnQuickBossRush').onclick = () => { cb.click(); cb.startBossRush && cb.startBossRush(); };
       if ($('btnStartBossRush')) $('btnStartBossRush').onclick = () => { cb.click(); cb.startBossRush && cb.startBossRush(); };
+      if ($('evoReset')) $('evoReset').onclick = () => { cb.click(); cb.resetEvolution && cb.resetEvolution(); paintEvolution(); };
       if ($('evoBack')) $('evoBack').onclick = () => { cb.click(); cb.menu(); };
+      if (cb.hover && typeof document !== 'undefined' && document.addEventListener) {
+        let lastHoverBtn = null, lastHoverAt = 0;
+        document.addEventListener('pointerover', (e) => {
+          if (!e || e.pointerType !== 'mouse' || !activePanel) return;
+          const b = e.target && e.target.closest ? e.target.closest('button:not(:disabled)') : null;
+          if (!b || b === lastHoverBtn || b.dataset.key) return;
+          const now = Date.now();
+          if (now - lastHoverAt < 90) return;
+          lastHoverBtn = b; lastHoverAt = now;
+          cb.hover();
+        }, true);
+      }
       $('poptMore').onclick = () => { cb.click(); showOptions('pausePanel'); };
       $('optBack').onclick = () => { cb.click(); show(optReturn); };
       for (const b of document.querySelectorAll('#optionsPanel [data-opt]')) b.onclick = () => cb.option(b.dataset.opt);

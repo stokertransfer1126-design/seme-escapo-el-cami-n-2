@@ -456,11 +456,16 @@
       ctx.restore();
     }
 
-    // Llama de nitro detrás del escape.
+    // Llama de nitro detrás del escape (adopta el Aura Evolution elegida si no es la clásica).
     if (P.boostT > 0 && P.crashT <= 0) {
       const fl = (32 + Math.sin(T * 55) * 10) * k;
+      const customAura = curEvo && curEvo.aura && curEvo.aura !== 'clasica' && NS.Evolution;
+      const [ac1, ac2] = customAura ? NS.Evolution.auraColor(curEvo.aura, T) : ['#fff7bd', '#ff882e'];
       const fg = ctx.createLinearGradient(-46 * k, -16 * k, -46 * k - fl, -16 * k);
-      fg.addColorStop(0, '#fff7bd'); fg.addColorStop(0.45, '#ff882e'); fg.addColorStop(1, 'rgba(255,70,20,0)');
+      fg.addColorStop(0, customAura ? '#ffffff' : '#fff7bd');
+      fg.addColorStop(0.35, ac1);
+      fg.addColorStop(0.7, ac2);
+      fg.addColorStop(1, 'rgba(255,70,20,0)');
       ctx.fillStyle = fg;
       ctx.beginPath(); ctx.moveTo(-42 * k, -23 * k); ctx.lineTo(-42 * k - fl, -16 * k); ctx.lineTo(-42 * k, -9 * k); ctx.closePath(); ctx.fill();
     }
@@ -628,8 +633,10 @@
     ctx.textAlign = 'left';
   }
 
-  function draw(S, T) {
+  let curEvo = null;
+  function draw(S, T, evoCfg) {
     if (!ctx || !canvas || !S || !S.track || !S.P) return;
+    curEvo = evoCfg || null;
     const dpr = (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1;
     const W = canvas.width / dpr, H = canvas.height / dpr;
     ctx.save();
@@ -661,10 +668,17 @@
     drawFx(S, sx, sy, k);
     drawBike(S, TR, sx, sy, k, T);
 
-    // V60.19 · Líneas de velocidad en nitro/vuelo rápido, viñeta cinematográfica y pulso de vida baja.
+    // V60.19 / V60.21 · Líneas de velocidad en nitro/vuelo rápido (con color de Aura Evolution), viñeta y pulso de vida baja.
     if ((P.boostT > 0 || P.vx > 520) && P.crashT <= 0 && shakeMul > 0) {
       ctx.save();
-      ctx.strokeStyle = P.boostT > 0 ? 'rgba(255,232,140,0.34)' : 'rgba(255,255,255,0.20)';
+      const customAura = P.boostT > 0 && curEvo && curEvo.aura && curEvo.aura !== 'clasica' && NS.Evolution;
+      if (customAura) {
+        const [ac1] = NS.Evolution.auraColor(curEvo.aura, T);
+        ctx.globalAlpha = 0.42;
+        ctx.strokeStyle = ac1;
+      } else {
+        ctx.strokeStyle = P.boostT > 0 ? 'rgba(255,232,140,0.34)' : 'rgba(255,255,255,0.20)';
+      }
       ctx.lineWidth = P.boostT > 0 ? 2.2 : 1.5;
       ctx.beginPath();
       for (let i = 0; i < 14; i++) {

@@ -96,7 +96,7 @@
     /** Estado para un paso de simulación; consume los flancos. */
     function snapshot() {
       const cl = typeof document !== 'undefined' && document.body && document.body.classList;
-      const mirror = !!(cl && cl.contains('mirrorMode') && !cl.contains('chaseMode') && !cl.contains('crossMode') && !cl.contains('bossRushMode'));
+      const mirror = !!(cl && cl.contains('mirrorMode') && !cl.contains('chaseMode') && !cl.contains('crossMode'));
       const rawLeft = held.left || stick.left || pad.left;
       const rawRight = held.right || stick.right || pad.right;
       const s = {
@@ -112,7 +112,7 @@
     }
     /* V59.1.0 · Mando. Se lee una vez por cuadro (main.js llama a poll aunque el juego esté en pausa o en un menú).
        Jugando: palanca o cruceta mueven (arriba/abajo: nadar y carriles de la Calzada), A salta, X patea, B o los
-       gatillos derechos hacen DASH, Y o LB mandan a las gatas, START o SELECT pausan. BAJAR: cruceta abajo, o la palanca
+       gatillos derechos hacen DASH, Y o LB mandan a las gatas, LT lanza ONDA ESTELAR, START o SELECT pausan. BAJAR: cruceta abajo, o la palanca
        empujada recta y a fondo (como el joystick de la pantalla). En la Calzada, A no hace nada (ahí «saltar» cambiaría
        de carril sin querer). Con un panel abierto, la cruceta y la palanca mueven el foco (opts.onPadNav), A acepta y
        B regresa; START reanuda desde la pausa. Durante la cinemática de la Toxifamilia, A avanza y B o START la cierran. */
@@ -160,6 +160,7 @@
         if (tap(PAD.B) || tap(PAD.RB) || tap(PAD.RT)) edge.dash = true;
         if (tap(PAD.X)) edge.kick = true;
         if (tap(PAD.Y) || tap(PAD.LB)) edge.cats = true;
+        if (tap(PAD.LT)) edge.super = true;
         const stickDown = ay > 0.74 && Math.abs(ax) < 0.4;
         if (tap(PAD.DOWN) || (stickDown && !padStickDown)) edge.down = true;
         padStickDown = stickDown;
@@ -174,7 +175,7 @@
     }, true);
     // V60: jugar con el teclado también los esconde (en una computadora con pantalla táctil, un toque los devuelve).
     on(window, 'keydown', (e) => {
-      if (!e || e.repeat || !(e.key && /^(Arrow|[ wasdWASDjkJKxzXZcC]$)/.test(e.key))) return;
+      if (!e || e.repeat || !(e.key && /^(Arrow|[ wasdWASDjkJKxzXZcCfFqQrR]$)/.test(e.key))) return;
       if (typeof document !== 'undefined' && document.body && !document.body.classList.contains('keysOn')) document.body.classList.add('keysOn');
     }, true);
     on(window, 'gamepadconnected', (e) => { if (opts.onPadConnect) opts.onPadConnect(e.gamepad); });

@@ -26,6 +26,13 @@
     emperador: 'assets/cinematica/espacio/emperador_00.webp',
     toxica: 'assets/cinematica/toxica/toxica_combo_02.webp'
   };
+  const BOSS_FRAMES = {
+    dog: { walk: ['assets/enemies/v50/dog/walk_02.png', 'assets/enemies/v50/dog/walk_03.png', 'assets/enemies/v50/dog/walk_04.png'], alert: 'assets/enemies/v50/dog/alert_02.png' },
+    kid: { walk: ['assets/enemies/v50/kid/walk_01.png', 'assets/enemies/v50/kid/walk_02.png', 'assets/enemies/v50/kid/walk_03.png', 'assets/enemies/v50/kid/walk_04.png'], alert: 'assets/enemies/v50/kid/alert_01.png' },
+    poseidon: { walk: ['assets/cinematica/marino/poseidon_rey_00.webp', 'assets/cinematica/marino/poseidon_rey_01.webp', 'assets/cinematica/marino/poseidon_rey_02.webp', 'assets/cinematica/marino/poseidon_rey_03.webp', 'assets/cinematica/marino/poseidon_rey_04.webp', 'assets/cinematica/marino/poseidon_rey_05.webp'] },
+    emperador: { walk: ['assets/cinematica/espacio/emperador_00.webp', 'assets/cinematica/espacio/emperador_01.webp', 'assets/cinematica/espacio/emperador_02.webp'] },
+    toxica: { walk: ['assets/cinematica/toxica/toxica_combo_02.webp', 'assets/cinematica/toxica/toxica_combo_03.webp', 'assets/cinematica/toxica/toxica_combo_04.webp'] }
+  };
   const SOFIA_SPR = {
     idle: 'assets/player/sofia/idle_01.png',
     run1: 'assets/player/sofia/run_01.png',
@@ -58,7 +65,8 @@
   const ok = (im) => !!(im && im.complete && im.naturalWidth > 0);
 
   function urls() {
-    return [...new Set([...Object.values(BG_MAP), ...Object.values(BOSS_SPRITE), ...Object.values(SOFIA_SPR), LUNA_SRC, MORITA_SRC])];
+    const extra = Object.values(BOSS_FRAMES).flatMap((f) => (f.walk || []).concat(f.alert ? [f.alert] : []));
+    return [...new Set([...Object.values(BG_MAP), ...Object.values(BOSS_SPRITE), ...extra, ...Object.values(SOFIA_SPR), LUNA_SRC, MORITA_SRC])];
   }
 
   function init(el) {
@@ -76,6 +84,18 @@
     else ctx.rect(x, y, w, h);
     if (fill) { ctx.fillStyle = fill; ctx.fill(); }
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+
+  /** Texto legible incluso cuando la arena está en Modo Espejo (escala horizontal negativa). */
+  function mText(s, x, y, fill, stroke, lw = 3.2) {
+    const m = ctx.getTransform ? ctx.getTransform() : null;
+    const flip = !!(m && m.a < 0);
+    ctx.save();
+    if (flip) { ctx.translate(x, y); ctx.scale(-1, 1); }
+    const tx = flip ? 0 : x, ty = flip ? 0 : y;
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.strokeText(s, tx, ty); }
+    if (fill) { ctx.fillStyle = fill; ctx.fillText(s, tx, ty); }
+    ctx.restore();
   }
 
   function drawArenaBackdrop(S, A, T) {
@@ -152,32 +172,92 @@
       ctx.fillRect(pl.x1 + 8, pl.y + 2, pw - 16, 3);
       if (pl.bounce) {
         const p = 0.5 + 0.5 * Math.sin(T * 8);
-        ctx.fillStyle = 'rgba(253,224,71,' + (0.45 + p * 0.45).toFixed(2) + ')';
         ctx.font = '900 10px system-ui,sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('▲ IMPULSO ▲', (pl.x1 + pl.x2) / 2, pl.y - 6);
+        mText('▲ IMPULSO ▲', (pl.x1 + pl.x2) / 2, pl.y - 6, 'rgba(253,224,71,' + (0.52 + p * 0.44).toFixed(2) + ')', 'rgba(10,12,22,0.85)', 2.4);
       }
     }
   }
 
+  function bossFrameImg(def, B, T) {
+    const set = BOSS_FRAMES[def.sprite];
+    if (set) {
+      if ((B.state === 'windup' || B.state === 'attack') && set.alert) {
+        const al = getImg(set.alert);
+        if (ok(al)) return al;
+      }
+      if (set.walk && set.walk.length) {
+        const rate = Math.abs(B.vx) > 40 ? 9 : 4.2;
+        const im = getImg(set.walk[Math.floor(T * rate) % set.walk.length]);
+        if (ok(im)) return im;
+      }
+    }
+    return getImg(BOSS_SPRITE[def.sprite]);
+  }
+
   function drawBoss(S, B, T) {
     if (!B || B.state === 'dead') return;
-    const def = B.def;
+    const def = B.def, A = S.ARENA;
     // Sombra bajo el jefe.
     ctx.fillStyle = 'rgba(4,8,18,0.45)';
     ctx.beginPath();
-    ctx.ellipse(B.x, S.ARENA.floorY + 3, B.w * 0.56, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(B.x, A.floorY + 3, B.w * 0.56, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Aviso de ataque (windup) con anillo y línea de mira.
+    // Avisos telegrafiados claros según el tipo de ataque (windup).
     if (B.state === 'windup') {
       const pulse = 0.55 + 0.45 * Math.sin(T * 24);
       ctx.save();
-      ctx.strokeStyle = 'rgba(255,95,115,' + pulse.toFixed(2) + ')';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(B.x, B.y, Math.max(B.w, B.h) * 0.65 + pulse * 8, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([7, 6]);
-      ctx.beginPath(); ctx.moveTo(B.x, B.y); ctx.lineTo(B.targetX, B.targetY); ctx.stroke();
+      if (B.atkKind === 'charge' || B.atkKind === 'turboSweep') {
+        // Carril rojo de peligro y flechas direccionales en el suelo.
+        const lx1 = B.face > 0 ? B.x : A.leftX;
+        const lx2 = B.face > 0 ? A.rightX : B.x;
+        const lg = ctx.createLinearGradient(B.x, 0, B.face > 0 ? A.rightX : A.leftX, 0);
+        lg.addColorStop(0, 'rgba(255,64,96,' + (0.34 * pulse).toFixed(2) + ')');
+        lg.addColorStop(1, 'rgba(255,64,96,0.04)');
+        ctx.fillStyle = lg;
+        ctx.fillRect(lx1, A.floorY - 38, lx2 - lx1, 38);
+        ctx.strokeStyle = 'rgba(255,105,130,' + (0.65 + 0.3 * pulse).toFixed(2) + ')';
+        ctx.lineWidth = 2.4;
+        for (let i = 1; i <= 4; i++) {
+          const cx = B.x + B.face * (i * 58 + ((T * 180) % 58));
+          if (cx > A.leftX + 12 && cx < A.rightX - 12) {
+            ctx.beginPath();
+            ctx.moveTo(cx - B.face * 9, A.floorY - 28);
+            ctx.lineTo(cx, A.floorY - 19);
+            ctx.lineTo(cx - B.face * 9, A.floorY - 10);
+            ctx.stroke();
+          }
+        }
+      } else if (B.atkKind === 'slam') {
+        // Mira de impacto en el suelo donde caerá la onda expansiva.
+        const tx = Math.max(A.leftX + 36, Math.min(A.rightX - 36, B.targetX));
+        ctx.strokeStyle = 'rgba(255,204,70,' + (0.6 + 0.4 * pulse).toFixed(2) + ')';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(tx, A.floorY - 4, 34 + pulse * 10, 9, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath(); ctx.moveTo(B.x, B.y); ctx.quadraticCurveTo((B.x + tx) / 2, Math.min(B.y, A.floorY) - 160, tx, A.floorY - 4); ctx.stroke();
+      } else if (B.atkKind === 'geyser') {
+        // Círculos burbujeantes en el suelo antes de que broten los géiseres de Poseidón.
+        for (let i = 0; i < (B.enraged ? 3 : 2); i++) {
+          const gx = Math.max(110, Math.min(A.w - 110, S.P.x + (i - 0.5) * 170));
+          ctx.fillStyle = 'rgba(56,189,248,' + (0.28 * pulse).toFixed(2) + ')';
+          ctx.beginPath(); ctx.ellipse(gx, A.floorY - 3, 28, 7, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#7ef2ff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(gx, A.floorY - 3, 22 + pulse * 8, 6, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+      } else if (B.atkKind === 'teleport') {
+        // Grieta violeta dimensional alrededor del Emperador Marciano.
+        ctx.strokeStyle = 'rgba(216,122,255,' + (0.6 + 0.4 * pulse).toFixed(2) + ')';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.ellipse(B.x, B.y, 44 * pulse + 16, 62, 0, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(255,95,115,' + pulse.toFixed(2) + ')';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(B.x, B.y, Math.max(B.w, B.h) * 0.65 + pulse * 8, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([7, 6]);
+        ctx.beginPath(); ctx.moveTo(B.x, B.y); ctx.lineTo(B.targetX, B.targetY); ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -199,21 +279,39 @@
     }
     if (B.face < 0) ctx.scale(-1, 1);
 
-    // Moto Turbo luminosa especial para Doña Tóxica en la Ronda Final.
+    // Moto Turbo mejorada para Doña Tóxica (faro dorado, carenado metálico, manubrio, llantas con rayos giratorios y flama).
     if (def.id === 'toxica') {
-      const fl = 28 + Math.sin(T * 45) * 10;
-      const fg = ctx.createLinearGradient(-46, 18, -46 - fl, 18);
-      fg.addColorStop(0, '#fff7b8'); fg.addColorStop(0.5, '#ff4d6d'); fg.addColorStop(1, 'rgba(255,60,90,0)');
+      const turbo = B.state === 'attack' && B.atkKind === 'turboSweep';
+      const fl = (turbo ? 54 : 30) + Math.sin(T * 48) * 12;
+      const fg = ctx.createLinearGradient(-44, 18, -44 - fl, 18);
+      fg.addColorStop(0, '#fffce0'); fg.addColorStop(0.4, turbo ? '#7ef2ff' : '#ff4d6d'); fg.addColorStop(1, 'rgba(255,60,90,0)');
       ctx.fillStyle = fg;
       ctx.beginPath(); ctx.moveTo(-38, 10); ctx.lineTo(-42 - fl, 18); ctx.lineTo(-38, 26); ctx.closePath(); ctx.fill();
-      rr(-44, 4, 88, 22, 10, '#be123c', '#ffe566', 2);
+      // Haz del faro delantero.
+      const hl = ctx.createLinearGradient(44, 11, 128, 18);
+      hl.addColorStop(0, 'rgba(255,245,175,0.45)'); hl.addColorStop(1, 'rgba(255,245,175,0)');
+      ctx.fillStyle = hl;
+      ctx.beginPath(); ctx.moveTo(42, 7); ctx.lineTo(126, -6); ctx.lineTo(126, 28); ctx.lineTo(42, 16); ctx.closePath(); ctx.fill();
+      // Carenado aerodinámico + escape + manubrio.
+      rr(-44, 6, 88, 20, 10, '#be123c', '#ffe566', 2);
+      rr(-20, 1, 46, 9, 5, '#881337', '#fda4af', 1.2);
+      ctx.fillStyle = '#fff5b8'; ctx.beginPath(); ctx.ellipse(42, 12, 4.5, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(22, 4); ctx.lineTo(30, -8); ctx.lineTo(37, -8); ctx.stroke();
+      // Llantas con rayos que giran según velocidad.
+      const spin = T * (turbo ? 24 : 9);
       for (const wx of [-28, 28]) {
         ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(wx, 26, 13, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#ffe566'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(wx, 26, 7, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#ffe566'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(wx, 26, 7.2, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,235,140,0.75)'; ctx.lineWidth = 1.4;
+        for (let k = 0; k < 3; k++) {
+          const a = spin + (k * Math.PI) / 3;
+          ctx.beginPath(); ctx.moveTo(wx - Math.cos(a) * 6, 26 - Math.sin(a) * 6); ctx.lineTo(wx + Math.cos(a) * 6, 26 + Math.sin(a) * 6); ctx.stroke();
+        }
       }
     }
 
-    const im = getImg(BOSS_SPRITE[def.sprite]);
+    const im = bossFrameImg(def, B, T);
     if (ok(im)) {
       if (def.sprite === 'maestro') {
         // Coordenadas exactas de assets/production/maestro_enojon/frames.csv según estado de combate.
@@ -252,8 +350,7 @@
       }
       ctx.font = '900 11px system-ui,sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#fde047';
-      ctx.fillText('★ ¡ATURDIDO! ×1.5 DAÑO ★', B.x, B.y - B.h * 0.8);
+      mText('★ ¡ATURDIDO! ×1.5 DAÑO ★', B.x, B.y - B.h * 0.8, '#fde047', 'rgba(8,10,20,0.9)', 3);
     }
   }
 
@@ -447,6 +544,78 @@
     ctx.textAlign = 'left';
   }
 
+  /** Proyectiles artesanales según el ataque del jefe + destello cian cuando entra en rango de PARRY. */
+  function drawProjectile(q, P, A, T) {
+    ctx.save();
+    ctx.translate(q.x, q.y);
+    const spin = T * 14 + (q.x * 0.04);
+    const dir = q.vx >= 0 ? 1 : -1;
+    if (q.kind === 'chancla') {
+      // Chancla búmeran giratoria de Doña Tóxica.
+      ctx.rotate(spin);
+      rr(-14, -7, 28, 14, 7, '#f43f5e', '#fde047', 2);
+      ctx.strokeStyle = '#fff5d6'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(-4, -5); ctx.lineTo(6, 0); ctx.lineTo(-4, 5); ctx.stroke();
+    } else if (q.kind === 'barrels') {
+      // Barril explosivo con aros metálicos y chispa en la mecha.
+      ctx.rotate(spin * 0.65);
+      rr(-12, -14, 24, 28, 6, '#92400e', '#fbbf24', 1.8);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-12, -7, 24, 3); ctx.fillRect(-12, 4, 24, 3);
+      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(0, -16, 3.5 + Math.sin(T * 30) * 1.4, 0, Math.PI * 2); ctx.fill();
+    } else if (q.kind === 'wave') {
+      // Ola cortante del tridente de Poseidón.
+      if (dir < 0) ctx.scale(-1, 1);
+      ctx.fillStyle = 'rgba(14,165,233,0.88)';
+      ctx.beginPath();
+      ctx.moveTo(-14, -18); ctx.quadraticCurveTo(18, -10, 14, 16);
+      ctx.quadraticCurveTo(0, 6, -14, 16); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#e0f7ff'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(-6, -15); ctx.quadraticCurveTo(15, -6, 11, 13); ctx.stroke();
+    } else if (q.kind === 'geyser') {
+      // Columna de agua ascendente desde el suelo marino.
+      const colH = Math.max(24, A.floorY - q.y);
+      const wg = ctx.createLinearGradient(0, -16, 0, colH);
+      wg.addColorStop(0, 'rgba(224,247,255,0.92)');
+      wg.addColorStop(0.35, 'rgba(56,189,248,0.72)');
+      wg.addColorStop(1, 'rgba(14,165,233,0.12)');
+      ctx.fillStyle = wg;
+      rr(-14, -14, 28, colH + 14, 12, wg);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, -4, 13 + Math.sin(T * 18) * 3, Math.PI, 0); ctx.stroke();
+    } else if (q.kind === 'shock') {
+      // Onda de choque rasa sobre el suelo tras un salto slam.
+      if (dir < 0) ctx.scale(-1, 1);
+      ctx.fillStyle = q.col || '#f97316';
+      ctx.beginPath(); ctx.moveTo(-18, 12); ctx.quadraticCurveTo(4, -22, 18, 12); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#fff5cc'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-10, 10); ctx.quadraticCurveTo(4, -14, 14, 10); ctx.stroke();
+    } else if (q.kind === 'orb' || q.kind === 'fan') {
+      // Orbe de plasma marciano con anillo orbital eléctrico.
+      const gr = ctx.createRadialGradient(0, 0, 2, 0, 0, q.r * 1.9);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, q.col || '#d97aff'); gr.addColorStop(1, 'rgba(168,85,247,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, q.r * 1.9, 0, Math.PI * 2); ctx.fill();
+      ctx.rotate(spin);
+      ctx.strokeStyle = 'rgba(240,171,252,0.85)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(0, 0, q.r * 1.35, q.r * 0.52, 0, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      // Piedra / borrador giratorio con estela luminosa.
+      const gr = ctx.createRadialGradient(0, 0, 2, 0, 0, q.r * 1.7);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.5, q.col || '#fde047'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, q.r * 1.7, 0, Math.PI * 2); ctx.fill();
+      ctx.rotate(spin);
+      rr(-q.r * 0.72, -q.r * 0.58, q.r * 1.44, q.r * 1.16, 4, '#f8fafc', q.col || '#fbbf24', 1.6);
+    }
+
+    // Indicador sutil de ventana de PARRY cuando el proyectil se acerca a Sofía.
+    if (P && Math.hypot(q.x - P.x, q.y - P.y) < q.r + 74) {
+      ctx.strokeStyle = 'rgba(126,242,255,' + (0.45 + 0.4 * Math.sin(T * 26)).toFixed(2) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, q.r + 7, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function draw(S, T, evoCfg) {
     if (!ctx || !canvas || !S || !S.P || !S.boss) return;
     const dpr = (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1;
@@ -473,33 +642,28 @@
 
     drawArenaBackdrop(S, A, T);
 
-    // Pickups de Morita.
+    // Pickups de Morita (con halo y símbolo legible incluso en Modo Espejo).
     for (const pk of S.pickups) {
       const bob = Math.sin(T * 6 + pk.x) * 5;
       const col = pk.kind === 'heart' ? '#ff6b98' : '#fde047';
+      ctx.save();
+      ctx.globalAlpha = 0.28 + 0.14 * Math.sin(T * 8);
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(pk.x, pk.y + bob, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
       ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(pk.x, pk.y + bob, 14, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#121828';
       ctx.font = '900 13px system-ui,sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(pk.kind === 'heart' ? '♥' : '⚡', pk.x, pk.y + bob + 5);
+      mText(pk.kind === 'heart' ? '♥' : '⚡', pk.x, pk.y + bob + 5, '#121828');
     }
 
     drawBoss(S, S.boss, T);
     drawPlayerAndCats(S, T, evoCfg && evoCfg.aura);
 
-    // Proyectiles con brillo y estela.
-    for (const q of S.projectiles) {
-      ctx.save();
-      const gr = ctx.createRadialGradient(q.x, q.y, 2, q.x, q.y, q.r * 1.9);
-      gr.addColorStop(0, '#ffffff');
-      gr.addColorStop(0.45, q.col || '#fde047');
-      gr.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = gr;
-      ctx.beginPath(); ctx.arc(q.x, q.y, q.r * 1.9, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
+    // Proyectiles personalizados por jefe.
+    for (const q of S.projectiles) drawProjectile(q, S.P, A, T);
 
-    // Partículas y números flotantes.
+    // Partículas y números flotantes (siempre legibles en Modo Espejo).
     for (const pt of S.particles) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
@@ -513,10 +677,7 @@
       ctx.globalAlpha = f > 0.65 ? Math.max(0, 1 - (f - 0.65) / 0.35) : 1;
       ctx.textAlign = 'center';
       ctx.font = '900 ' + (pp.big ? 16 : 13) + 'px system-ui,sans-serif';
-      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,10,20,0.92)';
-      ctx.strokeText(pp.text, pp.x, pp.y);
-      ctx.fillStyle = pp.col;
-      ctx.fillText(pp.text, pp.x, pp.y);
+      mText(pp.text, pp.x, pp.y, pp.col, 'rgba(8,10,20,0.92)', 3.5);
       ctx.restore();
     }
     ctx.restore();

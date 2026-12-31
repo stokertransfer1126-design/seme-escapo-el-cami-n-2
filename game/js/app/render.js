@@ -234,7 +234,19 @@
   function tri(x1, y1, x2, y2, x3, y3, color, a = 1) { ctx.globalAlpha = a; ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
   function text(s, x, y, size, color, align = 'center', weight = 900) {
     ctx.font = `${weight} ${size}px system-ui,-apple-system,Segoe UI,sans-serif`;
-    ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(s, x, y);
+    ctx.textBaseline = 'middle'; ctx.fillStyle = color;
+    const m = ctx.getTransform ? ctx.getTransform() : null;
+    if (m && m.a < 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(-1, 1);
+      ctx.textAlign = align === 'left' ? 'right' : align === 'right' ? 'left' : align;
+      ctx.fillText(s, 0, 0);
+      ctx.restore();
+    } else {
+      ctx.textAlign = align;
+      ctx.fillText(s, x, y);
+    }
   }
   const hash = (a, b) => (((a * 73856093) ^ (b * 19349663)) >>> 0) % 997;
   const inView = (V, x1, y1, x2, y2) => x2 > V.x1 && x1 < V.x2 && y2 > V.y1 && y1 < V.y2;

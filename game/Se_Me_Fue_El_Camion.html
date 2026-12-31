@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="css/toxifamilia_style.css?v=58.8.17">
 <link rel="stylesheet" href="css/toxifamilia.css?v=58.8.40">
 <link rel="stylesheet" href="css/release_visual.css?v=60.7.0">
-<link rel="stylesheet" href="css/v60_pro.css?v=60.20.0">
+<link rel="stylesheet" href="css/v60_pro.css?v=60.21.0">
 <link rel="stylesheet" href="css/v60_2_cine.css?v=60.3.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -46,7 +46,7 @@
   </div>
  </div>
  <div class="tCopy">
-  <div class="tEyebrow">EDICIÓN EVOLUTION · SOFÍA, LUNA Y MORITA</div>
+  <div class="tEyebrow">EDICIÓN MAESTRA · SOFÍA, LUNA Y MORITA</div>
   <h1 id="titleLogo" class="tLogo"><span class="l1">¡SE ME FUE</span> <span class="l2">EL CAMIÓN!</span></h1>
   <div class="tLoad" aria-hidden="true"><i id="titleBar"></i></div>
   <button class="primary tStart" id="titleStart" type="button" disabled>CARGANDO…</button>
@@ -122,21 +122,21 @@
  <div class="eyebrow">LA TIENDA DE DOÑA TÓXICA · MEJORAS PERMANENTES</div>
  <h1>MEJO<span>RAS</span></h1>
  <p class="shopBank"><b id="shopBank">0</b> <small>CRISTALES EN EL BANCO</small></p>
- <p class="shopHelp">Los cristales se guardan en el banco al llegar a cada parada y al terminar una misión. Si caes antes de la parada, los que traías se pierden.</p>
+ <p class="shopHelp">Los cristales se guardan en el banco al llegar a cada parada, al terminar una misión y tras cada ronda del Torneo de Jefes. Las mejoras de vida, gatitas y escudo también aplican en el Torneo de Jefes.</p>
  <div id="shopList" class="shopList"></div>
  <p class="shopMsg" id="shopMsg" aria-live="polite"></p>
  <button class="primary secondary" id="shopBack" type="button">VOLVER AL MENÚ</button>
 </div>
 
-<!-- V60.20 · Centro Evolution: Torneo de Jefes (Boss Rush), Modificadores Turbo/Espejo/Speedrun, Auras y Filtros de Arte. -->
+<!-- V60.20 / V60.21 · Centro Evolution: Torneo de Jefes (Boss Rush), Modificadores Turbo/Espejo/Speedrun, Auras y Filtros de Arte. -->
 <div id="evolutionPanel" class="panel evolution" hidden role="dialog" aria-modal="true" aria-labelledby="evoTitle">
- <div class="eyebrow">EDICIÓN EVOLUTION · MODOS NUEVOS, TORNEO DE JEFES Y ESTILO</div>
+ <div class="eyebrow">EDICIÓN MAESTRA · MODOS NUEVOS, TORNEO DE JEFES Y ESTILO</div>
  <h1 id="evoTitle">EVOLU<span>TION</span></h1>
  <section class="evoHeroCard">
   <div class="evoHeroCopy">
    <span class="evoTag">NUEVO MODO ARCADE · 6 RONDAS CONSECUTIVAS</span>
    <h2>⚔️ TORNEO DE JEFES · BOSS RUSH</h2>
-   <p>Enfrenta en una arena de varios niveles a <b>Perro Furioso</b>, <b>Maestro Enojón</b>, <b>Dueño del Perro</b>, <b>Poseidón</b>, <b>Emperador Marciano</b> y la jefa final secreta: <b>Doña Tóxica en Moto Turbo</b>. Haz <b>PARRY</b> a proyectiles, sube tu rango de Estilo (D → SSS) y desata la <b>⚡ ONDA ESTELAR [F / Q]</b>.</p>
+   <p>Enfrenta en una arena de varios niveles a <b>Perro Furioso</b>, <b>Maestro Enojón</b>, <b>Dueño del Perro</b>, <b>Poseidón</b>, <b>Emperador Marciano</b> y la jefa final secreta: <b>Doña Tóxica en Moto Turbo</b>. Haz <b>PARRY</b> a proyectiles, sube tu rango de Estilo (D → SSS) y desata la <b>⚡ ONDA ESTELAR [F / Q / LT]</b>.</p>
    <div class="evoBrMeta" id="evoBrStats">SIN RÉCORD TODAVÍA · +25 ◆ POR RONDA + BONO DE CAMPEONA</div>
   </div>
   <button class="primary evoPlayBoss" id="btnStartBossRush" type="button">⚔️ ENTRAR AL TORNEO</button>
@@ -146,7 +146,7 @@
   <div class="evoGrid3" id="evoMods"></div>
  </div>
  <div class="evoSection">
-  <div class="label">ESTUDIO DE AURAS DE SOFÍA <small>(ESTELA DE DASH Y FIEBRE)</small></div>
+  <div class="label">ESTUDIO DE AURAS DE SOFÍA <small>(ESTELA DE DASH, FIEBRE Y NITRO)</small></div>
   <div class="evoGrid5" id="evoAuras"></div>
  </div>
  <div class="evoSection">
@@ -154,6 +154,7 @@
   <div class="evoGrid5" id="evoFilters"></div>
  </div>
  <div class="evoActions">
+  <button class="opt ghost" id="evoReset" type="button">↺ RESTAURAR</button>
   <button class="primary secondary" id="evoBack" type="button">LISTO · VOLVER AL MENÚ</button>
  </div>
 </div>
@@ -225,8 +226,10 @@
  <p class="guideControls"><b>Nuevo en V58:</b> cada nivel mide el doble. <b>Tirolesas:</b> salta bajo el cable o sal por la orilla y te cuelgas sola; SALTAR te suelta con impulso y BAJAR te deja caer. <b>Vehículos</b> (camiones, carritos, trenes, balsas, mantas, naves) cruzan los huecos y los <b>peces trampolín</b> te lanzan. A mitad de cada nivel hay una <b>parada intermedia</b>. En el mar se bucea a cualquier profundidad y se baja por los desagües; en órbita la gravedad es menor.</p>
  <p class="guideControls"><b>Peligros del mar y de la Luna:</b> en el mar hay <b>corrientes fuertes</b>: cuando ves flechas en el agua, te arrastran de lado más rápido de lo que nadas; sal nadando hacia arriba o abajo, o con DASH. En la Luna caen <b>asteroides</b>: una mira roja con «!» marca dónde caerá la roca; quítate de ahí antes de un segundo.</p>
  <p class="guideControls"><b>GATAS (C / E · botón 🐾):</b> si hay un enemigo cerca, Luna se lanza contra él; si no, Morita te trae los cristales cercanos. Se recargan en unos segundos.</p>
- <p class="guideControls"><b>PARAFALLS · TALLER ROBLOX:</b> recoge tablones dentro de las grutas. Junto a cada plano, usa BAJAR (S/↓ o botón táctil) para construir un puente, elevador móvil o pasadizo. El taller guarda hasta 4 tablones; no consume cristales y tus construcciones se conservan al reintentar.</p>
- <p class="guideControls"><b>PC:</b> A/D o ←/→ mover · Espacio/W saltar · X/U patear · Shift/J dash · S/↓ bajar · C/E gatas · P pausa.<br><b>Móvil:</b> joystick para moverte (empújalo hacia ARRIBA para saltar) y botones SALTAR, PATEAR, DASH, BAJAR y GATAS; puedes tocar varios a la vez.<br><b>Mando:</b> palanca o cruceta mover · A saltar · X patear · B o gatillo derecho dash · cruceta abajo bajar · Y gatas · START pausa. En los menús, la cruceta elige, A acepta y B regresa.</p>
+ <p class="guideControls"><b>PARAFALLS · ROBLOX (TALA Y CONSTRUCCIÓN):</b> golpea los <b>9 árboles Roblox</b> (3 golpes o 1 en <i>Hyper Blox</i>) para talarlos y obtener madera (🪵). Con madera disponible verás la silueta del bloque frente a Sofía: pulsa <b>BAJAR (S / ↓)</b> para colocar bloques sólidos donde quieras y <b>PATEAR / DASH</b> contra un bloque construido para romperlo y recuperar madera. También puedes recoger tablones en las grutas para armar puentes y elevadores.</p>
+ <p class="guideControls"><b>⚔️ TORNEO DE JEFES (BOSS RUSH):</b> modo arcade de 6 rondas seguidas (Perro Furioso, Maestro Enojón, Dueño del Perro, Poseidón, Emperador Marciano y <b>Doña Tóxica en Moto Turbo</b>). Usa <b>PATADA</b> o <b>DASH</b> sobre un proyectil cercano para hacer <b>PARRY</b> (destello cian, +180 pts y +16 % Super), llama a <b>GATAS</b> para marear al jefe (×1.5 daño crítico) y al llegar al 100 % desata la <b>⚡ ONDA ESTELAR (F / Q / LT / botón ⚡ SUPER)</b>.</p>
+ <p class="guideControls"><b>⚡ CENTRO EVOLUTION Y ESTILO (D → SSS):</b> desde <b>⚡ MODOS</b> activa <b>Modo Speedrun</b> (cronómetro con parciales y tecla <b>R</b> para reiniciar), <b>Modo Turbo ×1.35</b>, <b>Modo Espejo</b>, <b>5 Auras</b> para tus estelas y nitro, y <b>5 Filtros de atmósfera</b> en tiempo real. Variar tus movimientos en combate sube tu rango de Estilo hasta <b>SSS</b>.</p>
+ <p class="guideControls"><b>PC:</b> A/D o ←/→ mover · Espacio/W saltar · X/U patear · Shift/J dash · S/↓ bajar/construir · C/E gatas · F/Q Onda Estelar · R reinicio rápido · P pausa.<br><b>Móvil:</b> joystick para moverte (empújalo hacia ARRIBA para saltar) y botones SALTAR, PATEAR, DASH, BAJAR, GATAS y ⚡ SUPER (en Torneo de Jefes); puedes tocar varios a la vez.<br><b>Mando:</b> palanca o cruceta mover · A saltar · X patear · B o RB/RT dash · cruceta abajo bajar · Y o LB gatas · LT Onda Estelar · START pausa. En los menús, la cruceta elige, A acepta y B regresa.</p>
  <div class="panelActions pair"><button class="primary" id="guidePlay">JUGAR HISTORIA</button><button class="primary secondary" id="guideBack">VOLVER AL MENÚ</button></div>
 </div>
 
@@ -308,7 +311,7 @@
 
 <!-- Núcleo sin DOM (probado con node --test) -->
 <script src="js/core/util.js?v=58.8.1"></script>
-<script src="js/core/config.js?v=60.20.0"></script>
+<script src="js/core/config.js?v=60.21.0"></script>
 <script src="js/core/parafalls_data.js?v=58.8.13"></script>
 <script src="js/core/levels.js?v=60.16.0"></script>
 <script src="js/core/story.js?v=60.5.0"></script>
@@ -332,7 +335,7 @@
 <script src="js/core/game.js?v=60.18.0"></script>
 <script src="js/core/chase.js?v=60.0.0"></script>
 <script src="js/core/motocross.js?v=60.9.0"></script>
-<script src="js/core/boss_rush.js?v=60.20.0"></script>
+<script src="js/core/boss_rush.js?v=60.21.0"></script>
 <script src="js/core/interp.js?v=60.7.0"></script>
 <!-- Capa de navegador -->
 <script src="js/app/art_data.js?v=60.9.0"></script>
@@ -342,15 +345,15 @@
 <script src="assets/player/sofia_roblox/sofia_atlas_data.js?v=58.8.36"></script>
 <script src="assets/player/sofia_roblox/sofia_parafalls_adapter.js?v=58.8.36"></script>
 <script src="js/app/parafalls_roblox_atlases.js?v=58.8.14"></script>
-<script src="js/app/render.js?v=60.20.0"></script>
+<script src="js/app/render.js?v=60.21.0"></script>
 <script src="js/app/depth_layers.js?v=60.18.0"></script>
-<script src="js/app/chase_render.js?v=60.19.0"></script>
-<script src="js/app/motocross_render.js?v=60.19.0"></script>
-<script src="js/app/boss_rush_render.js?v=60.20.0"></script>
-<script src="js/app/input.js?v=60.20.0"></script>
+<script src="js/app/chase_render.js?v=60.21.0"></script>
+<script src="js/app/motocross_render.js?v=60.21.0"></script>
+<script src="js/app/boss_rush_render.js?v=60.21.0"></script>
+<script src="js/app/input.js?v=60.21.0"></script>
 <script src="js/app/audio.js?v=60.20.0"></script>
-<script src="js/app/ui.js?v=60.20.0"></script>
-<script src="js/app/main.js?v=60.20.0"></script>
+<script src="js/app/ui.js?v=60.21.0"></script>
+<script src="js/app/main.js?v=60.21.0"></script>
 <script src="js/app/toxifamilia_cinematic.js?v=60.2.0"></script>
 </body>
 </html>

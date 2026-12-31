@@ -492,11 +492,22 @@ body.keysOn #touch{opacity:0!important;visibility:hidden!important;transition:op
 .evoChip.on .evoState{background:#fde047;color:#1b1206}
 .evoSwatch{display:inline-block;width:100%;height:5px;border-radius:99px;margin-top:2px}
 #evolutionPanel .evoSection:last-of-type{margin-bottom:20px}
-.evoActions{position:sticky;bottom:-16px;margin:10px 0 -16px;padding:10px 0 16px;background:linear-gradient(180deg,#12102900,#121029f8 16px)}
+.evoActions{position:sticky;bottom:-16px;margin:10px 0 -16px;padding:10px 0 16px;background:linear-gradient(180deg,#12102900,#121029f8 16px);display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}
+.evoActions .primary{margin:0}
+#evoReset{padding:11px 14px;border-radius:12px;border:1px solid #ffffff26;color:#cbdcf0;font-size:10.5px;font-weight:900;letter-spacing:.08em}
+#evoReset:hover{border-color:#ff7b98;color:#ffe4ec}
 
-/* Botón táctil ⚡ SUPER (visible solo en Torneo de Jefes) */
+/* Botón táctil ⚡ SUPER (visible solo en Torneo de Jefes, anclado debajo de 🐾 GATAS sin romper la cuadrícula 2×2) */
 body:not(.bossRushMode) #touch .ctl.super{display:none!important}
-body.bossRushMode #touch .ctl.super{display:flex;background:radial-gradient(ellipse at 35% 20%,#f59e0be8,#92400ee8 82%);border-color:#fde047;color:#fffbeb;box-shadow:0 0 18px #fde04766}
+body.bossRushMode #touch .ctl.super{display:flex;position:absolute;left:-64px;bottom:4px;width:54px;height:54px;font-size:19px;border-color:#fde047aa;color:#fffbeb;
+  background:conic-gradient(#fde047dd calc(var(--super,0) * 360deg),#10232de8 0) padding-box,radial-gradient(ellipse at 35% 20%,#f59e0be8,#92400ee8 82%);
+  box-shadow:0 6px 16px #00000066}
+body.bossRushMode #touch .ctl.super.ready{border-color:#fff3a6;box-shadow:0 0 0 2px #fde047cc,0 0 22px #fde04799;animation:v60SuperPulse 1.15s ease-in-out infinite}
+body.bossRushMode.lefty #touch .ctl.super{left:auto;right:-64px}
+@keyframes v60SuperPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+@media(max-width:390px){body.bossRushMode #touch .ctl.super{left:-56px;width:48px;height:48px}body.bossRushMode.lefty #touch .ctl.super{left:auto;right:-56px}}
+@media(orientation:landscape) and (max-height:520px){body.bossRushMode #touch .ctl.super{left:-54px;bottom:2px;width:46px;height:46px}body.bossRushMode.lefty #touch .ctl.super{left:auto;right:-54px}}
+@media(prefers-reduced-motion:reduce){body.bossRushMode #touch .ctl.super.ready{animation:none!important}}
 body.bossRushMode #hud>.pill,body.bossRushMode #rightHud .pill{display:none!important}
 body.bossRushMode #hud{justify-content:flex-end}
 
@@ -519,6 +530,7 @@ body.filter-nocturno #wrap{filter:contrast(1.1) saturate(1.08) hue-rotate(14deg)
   .evoHeroCard{grid-template-columns:1fr}
   .evoGrid3{grid-template-columns:1fr}
   .evoGrid5{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .evoActions{grid-template-columns:1fr}
 }
 
 

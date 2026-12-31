@@ -141,10 +141,12 @@
       ui.paintMenu(G, opt);
       return r;
     },
-    // V60.20 · Centro Evolution y Torneo de Jefes (Boss Rush).
+    // V60.20 / V60.21 · Centro Evolution y Torneo de Jefes (Boss Rush).
     setEvolution: (k, v) => setEvolution(k, v),
+    resetEvolution: () => resetEvolution(),
     startBossRush: () => startBossRush(0),
     click: () => { audio.ensure(); audio.sfx('ui'); },
+    hover: () => { if (audio.context && audio.context.state === 'running') audio.sfx('uiHover'); },
     titleStart: () => leaveTitle()
   });
   /* V60 · Título → menú: el toque desbloquea el audio del navegador y arranca la música del menú. */
@@ -198,6 +200,14 @@
     G.save.evolution[k] = v;
     applyEvolution(true);
     audio.ensure(); audio.sfx('ui');
+  }
+  function resetEvolution() {
+    const EV = NS.Evolution;
+    if (!EV) return;
+    EV.ensureSave(G.save);
+    G.save.evolution = Object.assign({}, EV.DEFAULT_CFG);
+    applyEvolution(true);
+    ui.toast('MODOS EVOLUTION RESTAURADOS', 2, 1.8);
   }
   const CTL_MODES = {
     chase: { jump: ['↑', 'CARRIL ↑'], down: ['↓', 'CARRIL ↓'], kick: ['◒', 'PATADA'], dash: ['✦', 'NITRO'], cats: ['🐾', 'GATAS'], stick: 'MANEJAR' },
@@ -310,33 +320,66 @@
     handleBossRushEvents(bossRush.drainEvents());
   }
   function handleBossRushEvents(list) {
+    const PRG = NS.Progress, counts = !!(PRG && bossRush && !bossRush.practice);
+    let check = false;
     for (const e of list) {
       switch (e.type) {
         case 'sfx': audio.sfx(e.name); break;
+        case 'bossKo':
+          audio.vibrate && audio.vibrate([30, 35, 50]);
+          if (counts) { PRG.add(G.save, 'bosses', 1); check = true; }
+          break;
+        case 'cats':
+          if (counts) { PRG.add(G.save, 'cats', 1); check = true; }
+          break;
+        case 'parry':
+          audio.vibrate && audio.vibrate(22);
+          break;
+        case 'super':
+          audio.vibrate && audio.vibrate([25, 20, 45]);
+          break;
+        case 'hurt':
+          ui.hurtFlash();
+          audio.vibrate && audio.vibrate(38);
+          if (e.lives === 1) audio.sfx('lowHealth');
+          break;
         case 'won': {
           audio.stop(); audio.sfx('win'); audio.sfx('luna'); audio.sfx('morita');
-          let res = { improved: false, gemsEarned: 0 };
+          let res = { improved: false, gemsEarned: 0 }, achievements = [];
           if (bossRush && !bossRush.practice) {
             res = NS.BossRush.applySave(G.save, e.summary);
+            if (PRG) {
+              if (res.gemsEarned > 0) PRG.add(G.save, 'gems', res.gemsEarned);
+              achievements = PRG.check(G.save);
+            }
             store.set(SAVE_KEY, JSON.stringify(G.save));
             ui.paintMenu(G, opt);
           }
-          ui.showBossRushResult({ won: true, summary: e.summary, improved: res.improved, gemsEarned: res.gemsEarned, bank: G.save.bank, practice: !!(bossRush && bossRush.practice) });
+          ui.showBossRushResult({ won: true, summary: e.summary, improved: res.improved, gemsEarned: res.gemsEarned, bank: G.save.bank, practice: !!(bossRush && bossRush.practice), achievements });
           break;
         }
         case 'gameover': {
           audio.stop(); audio.sfx('lose');
-          let res = { improved: false, gemsEarned: 0 };
+          let res = { improved: false, gemsEarned: 0 }, achievements = [];
           if (bossRush && !bossRush.practice) {
             res = NS.BossRush.applySave(G.save, e.summary);
+            if (PRG) {
+              PRG.add(G.save, 'deaths', 1);
+              if (res.gemsEarned > 0) PRG.add(G.save, 'gems', res.gemsEarned);
+              achievements = PRG.check(G.save);
+            }
             store.set(SAVE_KEY, JSON.stringify(G.save));
             ui.paintMenu(G, opt);
           }
-          ui.showBossRushResult({ won: false, summary: e.summary, improved: res.improved, gemsEarned: res.gemsEarned, bank: G.save.bank, practice: !!(bossRush && bossRush.practice) });
+          ui.showBossRushResult({ won: false, summary: e.summary, improved: res.improved, gemsEarned: res.gemsEarned, bank: G.save.bank, practice: !!(bossRush && bossRush.practice), achievements });
           break;
         }
         default: break;
       }
+    }
+    if (check && bossRush && (bossRush.state === 'playing' || bossRush.state === 'between')) {
+      const got = PRG.check(G.save);
+      if (got.length) { for (const a of got) ui.achievement(a); audio.sfx('key'); store.set(SAVE_KEY, JSON.stringify(G.save)); }
     }
   }
   function handleCrossEvents(list) {
@@ -664,6 +707,7 @@
           // El cambio de fase tiene un único disparo por jefe al 50 % de vida.
           if (e.foe) {
             audio.bossCue(e.foe.kind, 'windup', e.foe.scene);
+            audio.sfx('bossPhase');
             ui.toast('¡SEGUNDA FASE! ' + (e.foe.bossName || 'EL JEFE') + ' SE ACELERA', 4, 3);
           }
           break;
@@ -676,7 +720,7 @@
         case 'foeHit':
           audio.sfx('stomp');
           break;
-        case 'hurt': audio.sfx(e.kind === 'fall' ? 'hard' : 'hurt'); ui.hurtFlash(); break;
+        case 'hurt': audio.sfx(e.kind === 'fall' ? 'hard' : 'hurt'); if (G.run && G.run.lives === 1) audio.sfx('lowHealth'); ui.hurtFlash(); break;
         case 'shieldBreak': audio.sfx('hurt'); break;
         case 'dying': audio.stop(); audio.sfx('lose'); break;
         case 'gameover': ui.showGameOver(e, G); break;
@@ -867,6 +911,20 @@
         }
         animT += real;
         handleBossRushEvents(bossRush.drainEvents());
+        if (bossRush && bossRush.P) {
+          const sb = document.querySelector('#touch .ctl.super');
+          if (sb) {
+            const frac = Math.max(0, Math.min(1, (bossRush.P.superMeter || 0) / 100));
+            sb.style.setProperty('--super', frac.toFixed(2));
+            sb.classList.toggle('ready', frac >= 1);
+          }
+          const cbBtn = document.querySelector('#touch .ctl.cats');
+          if (cbBtn && bossRush.cats) {
+            const cdFrac = Math.max(0, Math.min(1, (bossRush.cats.cd || 0) / Math.max(1, bossRush.cats.maxCD || 5.5)));
+            cbBtn.style.setProperty('--cd', cdFrac.toFixed(2));
+            cbBtn.classList.toggle('ready', cdFrac <= 0.001);
+          }
+        }
         ui.tick(real);
         tickFps(real);
         if (bossRush) BRR.draw(bossRush, animT, evoCfg());
@@ -876,7 +934,8 @@
       }
       if (cross) {
         if (!MANUAL) {
-          acc += real;
+          const turboMul = cross.state === 'playing' && evoCfg().turbo ? 1.35 : 1;
+          acc += real * turboMul;
           const steps = Math.min(MAX_STEPS, Math.floor(acc / DT));
           for (let i = 0; i < steps; i++) {
             if (interp && i === steps - 1) interp.captureCross(cross);
@@ -894,14 +953,15 @@
         ui.tick(real);
         tickFps(real);
         const lerpOn = !!(interp && !MANUAL && cross && interp.applyCross(cross, acc / DT));
-        try { MXR.draw(cross, animT); } finally { if (lerpOn) interp.restore(); }
+        try { MXR.draw(cross, animT, evoCfg()); } finally { if (lerpOn) interp.restore(); }
         if (!MANUAL && cross.state === 'playing') adaptQuality(frameElapsed, now);
         root.requestAnimationFrame(frame);
         return;
       }
       if (chase) {
         if (!MANUAL) {
-          acc += real;
+          const turboMul = chase.state === 'playing' && evoCfg().turbo ? 1.35 : 1;
+          acc += real * turboMul;
           // V60: antes del último paso del cuadro se guarda dónde estaba cada cosa, para dibujar en el punto intermedio.
           const steps = Math.min(MAX_STEPS, Math.floor(acc / DT));
           for (let i = 0; i < steps; i++) {
@@ -922,7 +982,7 @@
         ui.tick(real);
         tickFps(real);
         const lerpOn = !!(interp && !MANUAL && chase && interp.applyChase(chase, acc / DT));
-        try { CR.draw(chase, animT); } finally { if (lerpOn) interp.restore(); }
+        try { CR.draw(chase, animT, evoCfg()); } finally { if (lerpOn) interp.restore(); }
         // V58.8.30: la Calzada también adapta la resolución y recorta sus efectos en equipos lentos (antes salía antes
         // de llegar al ajuste de abajo y nunca se adaptaba).
         if (!MANUAL && chase.state === 'playing') adaptQuality(frameElapsed, now);
@@ -947,6 +1007,12 @@
       }
       animT = G.world ? G.world.t : animT + real;
       handleEvents(G.drainEvents());
+      if (G.state === 'playing' && G.run) {
+        const c = G.run.combo | 0;
+        const tier = c >= 12 ? 4 : c >= 8 ? 3 : c >= 5 ? 2 : c >= 3 ? 1 : 0;
+        if (tier > (frame._comboTier | 0)) audio.sfx('comboUp');
+        frame._comboTier = tier;
+      } else frame._comboTier = 0;
       if (audio.setFever) {
         const P = G.state === 'playing' ? G.P : null;
         audio.setFever(!!(P && (P.recreo || P.fiestaTapatia || P.mareaPoseidon || P.supernova || P.hyperBlox || P.espirituBarranca || P.trenExpres)));
@@ -1039,6 +1105,7 @@
     ui.titleReady();
     if (QA && params.has('bossround')) {
       titleOn = false;
+      if (params.get('mirror') === '1') setEvolution('mirror', true);
       startBossRush(Number(params.get('bossround')) || 0);
       if (params.get('super') === '1' && bossRush && bossRush.P) bossRush.P.superMeter = 100;
     }
@@ -1063,15 +1130,16 @@
       start: startRun, menu: toMenu, togglePause,
       get chase() { return chase; },
       chaseStep(n, inp) { for (let i = 0; i < n; i++) chase.step(DT, Object.assign({}, typeof inp === 'function' ? inp(i) : inp || {})); handleChaseEvents(chase.drainEvents()); },
-      chaseDraw(t) { CR.draw(chase, t == null ? chase.t : t); },
+      chaseDraw(t) { CR.draw(chase, t == null ? chase.t : t, evoCfg()); },
       get cross() { return cross; },
       crossStep(n, inp) { for (let i = 0; i < n; i++) cross.step(DT, Object.assign({}, typeof inp === 'function' ? inp(i) : inp || {})); handleCrossEvents(cross.drainEvents()); },
-      crossDraw(t) { MXR.draw(cross, t == null ? cross.t : t); },
+      crossDraw(t) { MXR.draw(cross, t == null ? cross.t : t, evoCfg()); },
       get bossRush() { return bossRush; },
       startBossRush,
       bossRushStep(n, inp) { for (let i = 0; i < n; i++) bossRush.step(DT, Object.assign({}, typeof inp === 'function' ? inp(i) : inp || {})); handleBossRushEvents(bossRush.drainEvents()); },
       bossRushDraw(t) { BRR.draw(bossRush, t == null ? bossRush.t : t, evoCfg()); },
       setEvolution,
+      resetEvolution,
       showEvolution: () => ui.showEvolution()
     };
   }

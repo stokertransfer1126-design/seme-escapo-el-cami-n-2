@@ -209,8 +209,15 @@
       const p = d.t / d.life, k = L.k * L.laneS(d.ly), rad = (d.r0 + (d.r1 - d.r0) * p) * k;
       const x = L.sx(d.x), y = roadY(L, d.ly) - d.z * L.k * 0.55 - rad * 0.35, a = Math.pow(1 - p, 1.5) * (d.boost ? 0.42 : 0.3);
       // Nube achatada (más ancha que alta) con un núcleo claro: se lee como polvo, no como burbuja.
-      ctx.fillStyle = d.boost ? 'rgba(175,225,255,' + a + ')' : 'rgba(205,193,172,' + a + ')';
-      ctx.beginPath(); ctx.ellipse(x, y, rad * 1.25, rad * d.sq * 0.75, 0, 0, 7); ctx.fill();
+      if (d.boost && curEvo && curEvo.aura && curEvo.aura !== 'clasica' && NS.Evolution) {
+        const [ac1] = NS.Evolution.auraColor(curEvo.aura, VFX.lastT || 0);
+        ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = ac1;
+        ctx.beginPath(); ctx.ellipse(x, y, rad * 1.25, rad * d.sq * 0.75, 0, 0, 7); ctx.fill();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = d.boost ? 'rgba(175,225,255,' + a + ')' : 'rgba(205,193,172,' + a + ')';
+        ctx.beginPath(); ctx.ellipse(x, y, rad * 1.25, rad * d.sq * 0.75, 0, 0, 7); ctx.fill();
+      }
       if (fxQ >= 0.8) { ctx.fillStyle = 'rgba(255,255,255,' + a * 0.3 + ')'; ctx.beginPath(); ctx.ellipse(x - rad * 0.3, y - rad * 0.15, rad * 0.6, rad * 0.4, 0, 0, 7); ctx.fill(); }
     }
   }
@@ -241,14 +248,18 @@
     ctx.restore();
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
-  /** Estallido de nitro: rayos que salen de la moto. */
-  function vfxBurst(S, L) {
+  /** Estallido de nitro: rayos que salen de la moto (toma el Aura Evolution si está personalizada). */
+  function vfxBurst(S, L, T) {
     if (VFX.burst <= 0) return;
     const P = S.P, a = VFX.burst / 0.5, cx = L.sx(P.x), cy = roadY(L, P.ly) - P.z * L.k * 0.55 - 40 * L.k;
+    const customAura = curEvo && curEvo.aura && curEvo.aura !== 'clasica' && NS.Evolution;
+    const [ac1, ac2] = customAura ? NS.Evolution.auraColor(curEvo.aura, T || 0) : [null, null];
     ctx.save(); ctx.lineCap = 'round';
     for (let i = 0; i < 22; i++) {
       const ang = i / 22 * Math.PI * 2 + hash('nb' + i) % 100 / 300, r0 = (60 + (1 - a) * 160) * L.k, r1 = r0 + (40 + hash('nl' + i) % 90) * L.k * a;
-      ctx.strokeStyle = i % 3 ? 'rgba(160,235,255,' + 0.6 * a + ')' : 'rgba(255,210,120,' + 0.6 * a + ')'; ctx.lineWidth = (2 + (i % 3)) * L.k;
+      if (customAura) { ctx.globalAlpha = 0.62 * a; ctx.strokeStyle = i % 3 ? ac1 : ac2; }
+      else ctx.strokeStyle = i % 3 ? 'rgba(160,235,255,' + 0.6 * a + ')' : 'rgba(255,210,120,' + 0.6 * a + ')';
+      ctx.lineWidth = (2 + (i % 3)) * L.k;
       ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0 * 0.6); ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1 * 0.6); ctx.stroke();
     }
     ctx.restore();
@@ -1007,8 +1018,11 @@
   }
 
   /* ---------- Cuadro completo ---------- */
-  function draw(S, T) {
+  let curEvo = null;
+  function draw(S, T, evoCfg) {
     if (!ctx || !S || !S.P) return;
+    curEvo = evoCfg || null;
+    VFX.lastT = T;
     const L = layout(S);
     // El contexto es compartido con el render de plataformas: se fija el estado de texto en cada cuadro.
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; ctx.lineCap = 'butt';
@@ -1048,7 +1062,7 @@
     drawables.sort((a, b) => a.ly - b.ly);
     for (const d of drawables) d.fn();
     particles(S, L);
-    vfxBurst(S, L);
+    vfxBurst(S, L, T);
     ctx.restore();
     speedLines(S, L, T);
     // Cámara lenta: franjas de cine y un velo frío.

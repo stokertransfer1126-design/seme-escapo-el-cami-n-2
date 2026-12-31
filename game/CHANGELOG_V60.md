@@ -1,3 +1,18 @@
+# V60.21.0 · Edición Maestra (Pulido Meticuloso Total: Espejo 100 % Legible, Proyectiles/Telegrafías Artesanales, Móvil/Mando, Auras en Motos y Logros Integrados)
+
+- **Modo Espejo 100 % consistente en campaña y Torneo de Jefes (`js/app/render.js`, `js/app/boss_rush_render.js`, `js/app/input.js`):**
+  - `render.js` (`text`) y `boss_rush_render.js` (`mText`) detectan automáticamente la matriz espejada (`ctx.getTransform().a < 0`) y contra-voltean localmente cada rótulo (escuela, estaciones, `LUNA`/`MORITA`, `¡CUIDADO!`, `▲ IMPULSO ▲`, `★ ¡ATURDIDO!`, números flotantes y `✦ ¡PARRY!`) para que todos los textos del mundo se lean siempre al derecho.
+  - `input.js` corrige la simetría de controles `← / →` cuando **Modo Espejo** está activo dentro del **Torneo de Jefes** (manteniendo sin invertir *La Calzada* y *Pista de Cross*), añade **gatillo `LT` en mando** para lanzar **⚡ Onda Estelar** y reconoce `F/Q/R` al ocultar controles táctiles en PC.
+- **Torneo de Jefes artesanal (`js/app/boss_rush_render.js`, `js/core/boss_rush.js`):**
+  - **Proyectiles animados únicos por jefe (`drawProjectile`):** chanclas búmeran giratorias y barriles con mecha para *Doña Tóxica*, olas cortantes y columnas de géiser para *Poseidón*, orbes de plasma con anillo orbital para el *Emperador Marciano*, ondas de choque rasas, piedras/borradores giratorios y **destello cian de ventana de PARRY** al acercarse a Sofía.
+  - **Telegrafías claras antes de cada ataque:** carril de peligro con flechas `>>>` para cargas/turbo, mira parabólica de impacto para saltos *slam*, círculos burbujeantes antes de géiseres y grieta dimensional en teletransportes.
+  - **Animación multi-cuadro para los 6 jefes** (Perro Furioso, Maestro Enojón, Dueño del Perro, Poseidón, Emperador Marciano y Doña Tóxica sobre una **Moto Turbo** rediseñada con faro dorado, carenado metálico, manubrio y llantas con rayos giratorios) y separación automática de números flotantes respecto a las plataformas.
+- **Controles táctiles, Auras unificadas, Audio táctil y Carrera integrada (`css/v60_pro.css`, `js/app/chase_render.js`, `js/app/motocross_render.js`, `js/app/main.js`, `js/app/ui.js`, `Se_Me_Fue_El_Camion.html`):**
+  - **Botón táctil `⚡ SUPER` corregido en móvil:** anclado absolutamente debajo de `🐾 GATAS` (con soporte `body.lefty`, pantallas ≤390 px y paisaje compacto) con anillo cónico de carga (`--super`), pulso `.ready` al 100 % y sincronización de recarga de `🐾 GATAS`.
+  - **Auras Evolution y Modo Turbo ×1.35 en TODOS los modos:** las llamas de nitro, polvo turbo y rayos de velocidad en *La Calzada* y *Pista de Cross* adoptan el Aura elegida (incluyendo Nitro Arcoíris) y responden a Turbo ×1.35.
+  - **Micro-SFX masterizados conectados:** `comboUp` en hitos de combo (`×3/×5/×8/×12`), `bossPhase` en Fase II de campaña, `lowHealth` al quedar con `1 ♥` y `uiHover` discreto en escritorio tras desbloquear audio.
+  - **Progreso, Guía y Restaurar Evolution:** el Torneo de Jefes ahora alimenta las estadísticas de carrera (`bosses`, `cats`, `gems`, `deaths`) y desbloquea logros en vivo; `🏆 LOGROS` muestra tus récords de Torneo de Jefes y Speedrun; `#evolutionPanel` suma el botón **`↺ RESTAURAR`** en 1 toque y `#guide` documenta todas las mecánicas nuevas.
+
 # V60.20.0 · Edición Evolution (Torneo de Jefes 6 Rondas, Medidor de Estilo D→SSS, Centro Evolution, Speedrun, Turbo/Espejo, Auras y Filtros)
 
 - **Nuevo modo arcade · ⚔️ Torneo de Jefes (Boss Rush Arena · 6 rondas) (`js/core/boss_rush.js`, `js/app/boss_rush_render.js`):**

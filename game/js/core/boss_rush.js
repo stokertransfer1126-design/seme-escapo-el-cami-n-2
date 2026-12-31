@@ -282,7 +282,12 @@
       P.superMeter = Math.min(TUNE.superMax, P.superMeter + (src === 'super' ? 0 : 12 + actual * 3));
       S.shakeT = Math.max(S.shakeT, src === 'super' ? 0.32 : 0.14);
       burst(B.x, B.y, B.def.accent, src === 'super' ? 24 : 10, src === 'super' ? 360 : 210);
-      spawnPopup(B.x + (rand() - 0.5) * 30, B.y - B.h * 0.55, '-' + actual + (B.state === 'dizzy' ? ' ¡CRÍTICO!' : ''), B.state === 'dizzy' ? '#ffe566' : '#ffffff', B.state === 'dizzy' || src === 'super');
+      // Evita que los números flotantes choquen con el aviso ★ ¡ATURDIDO! o con etiquetas de plataformas cercanas.
+      let popY = B.y - B.h * (B.state === 'dizzy' ? 1.16 : 0.58);
+      for (const pl of B.def.plats) {
+        if (B.x >= pl.x1 - 45 && B.x <= pl.x2 + 45 && Math.abs(popY - pl.y) < 34) popY = pl.y - 38;
+      }
+      spawnPopup(B.x + (rand() - 0.5) * 26, popY, '-' + actual + (B.state === 'dizzy' ? ' ¡CRÍTICO!' : ''), B.state === 'dizzy' ? '#ffe566' : '#ffffff', B.state === 'dizzy' || src === 'super');
       emit('sfx', { name: 'bossHit' });
       if (stRes.tierUp) emit('sfx', { name: 'styleUp' });
 
@@ -304,6 +309,7 @@
         burst(B.x, B.y, '#ffe566', 32, 380);
         burst(B.x, B.y, B.def.color, 24, 290);
         emit('sfx', { name: 'bossKo' });
+        emit('bossKo', { round: S.roundIndex, boss: B.def, roundsCleared: S.roundsCleared });
         if (S.roundIndex + 1 >= ROUNDS.length) {
           S.state = 'won';
           const rk = computeRank(S);
@@ -346,6 +352,7 @@
       if (EV) EV.hurtStyle(S.style);
       burst(P.x, P.y, '#ff5d73', 14, 220);
       emit('sfx', { name: 'hurt' });
+      emit('hurt', { lives: P.lives });
       if (P.lives <= 0) {
         S.state = 'gameover';
         S.banner = { text: 'FIN DEL TORNEO', sub: 'LLEGASTE A LA RONDA ' + (S.roundIndex + 1) + ' DE ' + ROUNDS.length, t: 3, col: '#ff8090' };
@@ -374,6 +381,7 @@
       }
       S.banner = { text: '⚡ ¡ONDA ESTELAR!', sub: 'SOFÍA, LUNA Y MORITA UNEN FUERZAS', t: 1.2, col: '#fde047' };
       emit('sfx', { name: 'superBlast' });
+      emit('super', { cleared });
       if (B && B.state !== 'dead') damageBoss(4, 'super', (B.x >= P.x ? 1 : -1) * 260);
       return true;
     }
@@ -384,6 +392,7 @@
       C.cd = C.maxCD;
       C.strikeT = 0.65;
       emit('sfx', { name: 'cats' });
+      emit('cats', { round: S.roundIndex });
       // Luna ataca directo al jefe (aturde si estaba recuperándose); Morita suelta un orbe de energía/super.
       damageBoss(2, 'cats', (B.x >= P.x ? 1 : -1) * 140);
       if (B.state !== 'dead' && B.state !== 'dizzy' && B.hp > 0) {
@@ -696,6 +705,7 @@
           burst(q.x, q.y, '#7ef2ff', 10, 240);
           spawnPopup(q.x, q.y - 16, '✦ ¡PARRY! +180', '#7ef2ff', true);
           emit('sfx', { name: 'parry' });
+          emit('parry', { parries: S.parries });
           continue;
         }
         if (dist < q.r + 16) {

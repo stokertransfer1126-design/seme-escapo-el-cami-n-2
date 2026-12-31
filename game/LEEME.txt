@@ -1,42 +1,42 @@
-¡SE ME FUE EL CAMIÓN! · V60.4.0
+¡SE ME FUE EL CAMIÓN! · V60.21.0 · EDICIÓN MAESTRA
 
 Extrae el ZIP completo y conserva juntas las carpetas assets, css y js.
 El archivo de entrada es Se_Me_Fue_El_Camion.html.
 
 CÓMO JUGAR
-- En la computadora: abre una terminal en esta carpeta y escribe
+- En Windows: haz doble clic en INICIAR_JUEGO.bat (abre un servidor local y el navegador automáticamente).
+- En Linux / Mac: ejecuta ./INICIAR_JUEGO.sh o abre una terminal en esta carpeta y escribe:
       python3 -m http.server 8000
-  luego abre http://localhost:8000/Se_Me_Fue_El_Camion.html en el navegador.
-  (Abrir el HTML con doble clic no basta: el navegador bloquea parte del juego fuera de un servidor.)
+  y abre http://localhost:8000/Se_Me_Fue_El_Camion.html en el navegador.
+  (Abrir el HTML con doble clic directo no basta: el navegador bloquea parte del juego fuera de un servidor.)
 - En Android: copia la carpeta al teléfono y ábrela con una app de servidor web local
   (por ejemplo «Simple HTTP Server»); luego abre la dirección que te dé en Chrome.
-- Para jugar sin conexión, ábrelo primero en localhost o mediante HTTPS e inicia una partida.
+- Modo sin conexión (PWA): ábrelo primero en localhost o mediante HTTPS e inicia una partida.
   Deja que el juego termine de guardar los recursos antes de desconectar.
 
 CONTROLES
-- Teclado: flechas o A/D para moverse, ESPACIO, W, K o flecha arriba para saltar (bajo el agua, brazada),
-  S o flecha abajo para bajar, SHIFT, J o L para DASH, X o U para patear, C o E para las gatas, P o ESC para pausa.
-  En la portada, ENTER o ESPACIO para empezar. En los menús, ENTER acepta y ESC regresa.
-- Teléfono: joystick a la izquierda y botones a la derecha (se pueden agrandar o poner para zurdos en Opciones).
-- Mando (Xbox, PlayStation u otro compatible): palanca o cruceta para moverse, A saltar, X patear, B o gatillo
-  derecho DASH, cruceta abajo bajar, Y gatas, START pausa. En los menús, la cruceta elige, A acepta y B regresa.
+- Teclado:
+  · Flechas o A / D: moverse (en Pista de Cross: inclinar atrás / adelante).
+  · ESPACIO, W, K o flecha arriba: saltar / doble salto (bajo el agua: brazada; en Cross: acelerar).
+  · S o flecha abajo: bajar por plataformas / romper bloque en Parafalls Roblox.
+  · SHIFT, J o L: DASH (esquiva rápida / impulso nitro en moto).
+  · X o U: patada / PARRY de proyectiles en Torneo de Jefes / talar y construir en Parafalls.
+  · C o E: asistencia de Luna y Morita (atacan, aturden jefes y recogen cristales).
+  · F o Q: ⚡ Onda Estelar al 100 % en Torneo de Jefes.
+  · R: reinicio rápido en Modo Speedrun y Torneo de Jefes.
+  · P o ESC: pausa · ENTER acepta en menús.
+- Teléfono / Tablet: joystick virtual izquierdo + botones derechos (ajustables en tamaño y modo zurdo en Opciones).
+  En Torneo de Jefes aparece el botón ⚡ SUPER con anillo de carga.
+- Mando (Xbox, PlayStation o genérico estándar):
+  · Palanca o cruceta: mover · A: saltar · X: patada/talar/parry · B / RB / RT: DASH
+  · Y / LB: Luna y Morita · LT: ⚡ Onda Estelar · Cruceta abajo: bajar · START / SELECT: pausa.
 
-V60.4.0: arte nuevo: gente, árboles, faroles y autos en La Calzada; planetas y meteoritos pintados en la Luna;
-         corrientes, ballenas y un leviatán en lo hondo del mar.
-V60.3.0: profundidad en los mundos (planetas y asteroides, corrientes marinas, bruma, pájaros); la película va de corrido.
-V60.2.0: el menú muestra el detalle de cada parada.
-V60.1.0: bordes y uniones de los mundos pintados y de Guadalajara sin franjas ni cortes rectos; polvo al aterrizar.
-V60.0.0: pantalla de título, menú con CONTINUAR, logros y estadísticas, créditos y dibujo más fluido.
-Novedades en CHANGELOG_V60.md.
-
-V59.2.0: audio parejo (también en iPhone) y opción de texto grande. Novedades en CHANGELOG_V59.md.
-
-V58.8.20: todos los mundos y paradas están disponibles sin completar la campaña.
-El modo práctica es opcional y no guarda progreso.
-
-V58.8.21 · EDICIÓN VISUAL
-- Selector ilustrado de cinco mundos y presentación del mundo elegido.
-- HUD con progreso del recorrido y controles de colores.
-- Avisos de tramo arriba para dejar visible a Sofía.
-- 22 fondos existentes retocados, con dimensiones idénticas y sin cambios de física.
-- Caché PWA actualizado. Ver QA_V58.8.21.md para alcance y pruebas.
+NOVEDADES DESTACADAS (V60.21.0 · EDICIÓN MAESTRA)
+- Modo Espejo 100 % legible en campaña y Torneo de Jefes (todos los letreros y popups se leen al derecho
+  y los controles ← / → se sincronizan con la arena espejada).
+- Torneo de Jefes artesanal (6 rondas hasta Doña Tóxica · Moto Turbo): 6 jefes con animación multi-cuadro,
+  proyectiles únicos (chanclas búmeran, barriles con mecha, olas, géiseres, plasma) con destello de PARRY,
+  telegrafías claras antes de cada ataque y progresión directa hacia estadísticas y logros.
+- Centro Evolution: Modo Speedrun (parciales y PB), Modo Turbo ×1.35 (ahora también en La Calzada y Pista de Cross),
+  Modo Espejo, 5 Auras de Sofía (incluyendo Arcoíris en campaña, jefes y motos), 5 Filtros GPU y botón ↺ RESTAURAR.
+- Historial completo de cambios en CHANGELOG_V60.md.
