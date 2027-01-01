@@ -31,7 +31,14 @@
     submarino_fosa:      { tag:'EL ABISMO DE POSEIDÓN', accent:'#77f3da', edge:'#ffd36a', haze:'#041f33', motif:'bubbles', intensity:0.72 },
     parafalls_1:         { tag:'CASCADAS DEL CIELO', accent:'#8fe8ff', edge:'#ffd36a', haze:'#10384b', motif:'spores', intensity:0.45 },
     parafalls_2:         { tag:'CASCADAS DEL CIELO', accent:'#8fe8ff', edge:'#ff9ad6', haze:'#10384b', motif:'spores', intensity:0.48 },
-    parafalls_3:         { tag:'LA PLATAFORMA FINAL', accent:'#ffe08a', edge:'#8fe8ff', haze:'#10384b', motif:'spores', intensity:0.5 }
+    parafalls_3:         { tag:'LA PLATAFORMA FINAL', accent:'#ffe08a', edge:'#8fe8ff', haze:'#10384b', motif:'spores', intensity:0.5 },
+    // V60.22 · Edición Épica: Huentitán y Metro Línea 3
+    huentitan_mirador:   { tag:'MIRADOR DR. ATL', accent:'#8ff29b', edge:'#ffd87a', haze:'#183325', motif:'spores', intensity:0.55 },
+    huentitan_arcediano: { tag:'PUENTE DE ARCEDIANO', accent:'#6ff5d8', edge:'#ffd87a', haze:'#123836', motif:'spores', intensity:0.62 },
+    huentitan_santuario: { tag:'SANTUARIO DEL CAÑÓN', accent:'#a6ff9e', edge:'#ffbe6b', haze:'#1c3a2d', motif:'spores', intensity:0.68 },
+    metro_viaducto:      { tag:'VIADUCTO ÁVILA CAMACHO', accent:'#78edeb', edge:'#ffe066', haze:'#182e42', motif:'caution', intensity:0.62 },
+    metro_transbordo:    { tag:'BÓVEDA DE TRANSBORDO', accent:'#6be6ff', edge:'#e7fa78', haze:'#122433', motif:'caution', intensity:0.72 },
+    metro_terminal:      { tag:'TERMINAL CATEDRAL L3', accent:'#5ce8ff', edge:'#ff80c0', haze:'#102236', motif:'caution', intensity:0.78 }
   };
   const ENEMIES = {
     rat: { color:'#adff63', warning:'RATA · SALTA / DASH', emblem:'◆' },

@@ -80,7 +80,7 @@
     const hudCache = {};
     // V58.8.38: la tarjeta, la portada y el HUD usan el mismo nombre de cada mundo; cada texto dice el objetivo y el jefe.
     const worldNames = {escuela:'LA ESCUELA',guadalajara:'GUADALAJARA',calzada:'LA CALZADA',motocross:'PISTA DE CROSS',huentitan:'BARRANCA DE HUENTITÁN',metro_l3:'METRO LÍNEA 3',submarino:'EL SUBMARINO',espacial:'EL ESPACIO',parafalls:'CASCADAS DEL CIELO'};
-    const worldDescriptions = {escuela:'La campana sonó. Baja por la escuela y alcanza la Ruta 6.',guadalajara:'Del centro, baja por la Barranca y cruza la Plaza de las Jacarandas para alcanzar la Ruta 6.',calzada:'Sofía arranca la moto de su mamá en el Parque Agua Azul, vence al Maestro y a la Señora de la Cuchara y derriba el tráiler blindado.',motocross:'Terracería de Jalisco con montañas de tierra para rampear, hacer backflips, frontflips y combos de trucos con Sofía.',huentitan:'Desciende por la Barranca de Huentitán: visita miradores, recoge pitayas silvestres, activa tótems de eco, usa corrientes térmicas y vence al guardián del cañón.',metro_l3:'Corre por la estación subterránea de la Línea 3: cruza torniquetes Mi Movilidad, cambia señales ferroviarias, esquiva el tren L3 en los refugios y llega a tiempo.',submarino:'Baja por la isla, bucea por la ciudad hundida y desciende al abismo de Poseidón.',espacial:'Cruza la Luna hueca y vence al Emperador Marciano para volver a la Tierra.',parafalls:'Parafalls Obby: abre tu paracaídas, enciende balizas Blox, cruza aros del cielo, salta resortes, rompe cajas y arma puentes hasta el portal.'};
+    const worldDescriptions = {escuela:'La campana sonó. Baja por la escuela y alcanza la Ruta 6.',guadalajara:'Del centro, baja por la Barranca y cruza la Plaza de las Jacarandas para alcanzar la Ruta 6.',calzada:'Sofía arranca la moto de su mamá en el Parque Agua Azul, vence al Maestro y a la Señora de la Cuchara y derriba el tráiler blindado.',motocross:'Terracería épica con 3 panoramas únicos (Lomas, Cañón y Volcán nocturno), aros de fuego aéreos, cajas acrobáticas y combos de trucos con Sofía.',huentitan:'3 etapas épicas por la Barranca de Huentitán: Mirador Dr. Atl, Puente de Arcediano sobre el Río Santiago y Cascadas Termales hasta la cabina del Teleférico.',metro_l3:'3 etapas épicas en el Metro Línea 3: Viaducto elevado Ávila Camacho, Bóveda de transbordo y Gran Terminal Catedral L3 hasta el Tren Expreso.',submarino:'Baja por la isla, bucea por la ciudad hundida y desciende al abismo de Poseidón.',espacial:'Cruza la Luna hueca y vence al Emperador Marciano para volver a la Tierra.',parafalls:'Parafalls Obby: abre tu paracaídas, enciende balizas Blox, cruza aros del cielo, salta resortes, rompe cajas y arma puentes hasta el portal.'};
     const worldTracks = {escuela:'♪ TEMA PRINCIPAL · LA ESCUELA',guadalajara:'♪ TEMA PRINCIPAL · GUADALAJARA',calzada:'♪ LA CALZADA · PERSECUCIÓN NOCTURNA',motocross:'♪ PISTA DE CROSS · FREESTYLE ROCK',huentitan:'♪ BARRANCA DE HUENTITÁN · AVENTURA',metro_l3:'♪ METRO LÍNEA 3 · EXPRÉS NOCTURNO',submarino:'♪ CHINOS DE SEDA · MAR',espacial:'♪ LUNA HUECA · SYNTHWAVE',parafalls:'♪ CASCADAS DEL CIELO · OBBY POP'};
 
     function show(id) {
@@ -274,7 +274,13 @@
     function hud(G) {
       if (!G.run) return;
       const r = G.run, P = G.P, total = G.world.scenes.length;
-      set('hudTramo', G.room ? (G.room.secret ? 'ZONA SECRETA' : G.room.theme === 'alcantarilla' ? 'ALCANTARILLA' : 'SÓTANO') : 'TRAMO ' + (G.tramo + 1) + '/' + total);
+      const roomLabel = !G.room ? '' : G.room.secret ? 'ZONA SECRETA'
+        : G.room.sceneTheme === 'submarino' ? 'GRUTA MARINA'
+        : G.room.sceneTheme === 'espacial' ? 'BÓVEDA LUNAR'
+        : G.room.sceneBg === 'barranca' ? 'CUEVA DEL CAÑÓN'
+        : G.room.sceneBg === 'metro' ? 'CONTROL L3'
+        : G.room.theme === 'alcantarilla' ? 'BÓVEDA TAPATÍA' : 'SÓTANO';
+      set('hudTramo', G.room ? roomLabel : 'TRAMO ' + (G.tramo + 1) + '/' + total);
       const boss = G.world.foes.find((f) => f.isBoss && !f.dead && f.scene === G.tramo && f.region === 'main');
       // V58.7: en una zona secreta el objetivo es su jefe; ya vencido, la salida (al otro extremo).
       const secretBoss = G.room && G.room.secret ? G.world.foes.find((f) => f.isBoss && !f.dead && f.region === G.room.id) : null;
@@ -431,7 +437,7 @@
           const isNewM = M.levels.some((d) => d.isNew);
           const short = missionName(M);
           const done = !!(save.cleared && save.cleared[M.id] > 0);
-          const meta = open ? (done ? '✓ TERMINADA · ' : '') + (M.id === 'huentitan' ? 'CAÑÓN · DESCENSO' : M.id === 'metro_l3' ? 'ESTACIÓN SUBTERRÁNEA · L3' : M.mode === 'cross' ? 'TERRACERÍA · ' + M.levels.length + ' PISTAS' : M.special ? 'PERSECUCIÓN · ' + M.levels.length + ' TRAMOS' : M.levels.length + (M.levels.length === 1 ? ' PARADA' : ' PARADAS')) : 'BLOQUEADA';
+          const meta = open ? (done ? '✓ TERMINADA · ' : '') + (M.id === 'huentitan' ? 'CAÑÓN · ' + M.levels.length + ' PARADAS' : M.id === 'metro_l3' ? 'LÍNEA 3 · ' + M.levels.length + ' PARADAS' : M.mode === 'cross' ? 'TERRACERÍA · ' + M.levels.length + ' PISTAS' : M.special ? 'PERSECUCIÓN · ' + M.levels.length + ' TRAMOS' : M.levels.length + (M.levels.length === 1 ? ' PARADA' : ' PARADAS')) : 'BLOQUEADA';
           const best = (save.ranks && save.ranks[M.id]) || '';
           const pctW = Math.round((done ? 1 : Math.max(0, Math.min(1, ((missionUnlocked(save, M.id) | 0) - 1) / Math.max(1, M.levels.length)))) * 100);
           b.className = 'mission' + (mi === selMission ? ' sel' : '') + (open ? '' : ' locked') + (isNewM ? ' new' : '') + (M.special ? ' special' : '') + (done ? ' done' : '');

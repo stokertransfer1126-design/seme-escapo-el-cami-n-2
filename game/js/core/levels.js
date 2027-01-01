@@ -582,6 +582,17 @@
       } else o.surfaces.push(m);
     }
     for (const b of R) if (!used.has(b)) o.surfaces.push(b);
+    if (base.ropes && base.ropes.length) {
+      o.ropes = [];
+      for (const r of base.ropes) {
+        o.ropes.push(Object.assign({}, r));
+        if (wide) o.ropes.push(Object.assign({}, r, { x: W - r.x }));
+      }
+    }
+    for (const z of base.zips || []) {
+      o.zips.push(Object.assign({}, z));
+      if (wide) o.zips.push(Object.assign({}, z, { x1: W - z.x1, x2: W - z.x2 }));
+    }
     if (base.trainCrossings) {
       o.trainCrossings = base.trainCrossings.map((q) => Object.assign({}, q, {
         x1: wide ? 0 : q.x1, x2: wide ? W : q.x2,
@@ -1447,12 +1458,38 @@
       heart: [1700, 60]
     },
     aula_escolar: {
-      id: 'aula_escolar', label: 'AULA SECRETA DEL ARCHIVO', art: 'aula_escolar_oculta', artW: 1520, artH: 855, scale: 0.5,
+      id: 'aula_escolar', label: 'AULA SECRETA DEL ARCHIVO', art: 'aula_escolar_oculta', artW: 1520, artH: 855, scale: 0.78,
       entry: { x: -400, y: 384 }, floor: 787,
-      ledges: [{ x1: 0, x2: 1520, y: 787, floor: true }],
-      arrive: [90, 745], exit: [1430, 787],
-      foes: [{ kind: 'kid', plat: 'floor', x1: 650, x2: 930 }],
-      gems: [[300, 761], [540, 761], [1080, 761], [1300, 761]]
+      ledges: [
+        { x1: 0, x2: 1520, y: 787, floor: true },
+        { x1: 8, x2: 172, y: 396 },
+        { x1: 276, x2: 505, y: 642 },
+        { x1: 294, x2: 386, y: 536 },
+        { x1: 625, x2: 1190, y: 640 },
+        { x1: 598, x2: 1195, y: 542 },
+        { x1: 440, x2: 612, y: 432 },
+        { x1: 600, x2: 1192, y: 320, floor: true },
+        { x1: 412, x2: 695, y: 236 },
+        { x1: 1055, x2: 1345, y: 236 },
+        { x1: 1396, x2: 1515, y: 642 }
+      ],
+      arrive: [110, 745], exit: [1430, 787],
+      foes: [
+        { kind: 'kid', plat: 'floor', x1: 560, x2: 960 },
+        { kind: 'kid', plat: 'floor', x1: 1040, x2: 1340, extra: true },
+        { kind: 'chile', plat: [1055, 236] },
+        { kind: 'bat', fly: true, x1: 480, x2: 480, y: 120 },
+        { kind: 'bat', fly: true, x1: 1220, x2: 1220, y: 145, extra: true },
+        { kind: 'maestro', hpBonus: 1, plat: [600, 320] }
+      ],
+      gems: [
+        [240, 753], [400, 753], [620, 753], [890, 753], [1160, 753], [1340, 753],
+        [340, 502], [445, 608], [720, 606], [910, 606], [1100, 606],
+        [680, 508], [895, 508], [1110, 508], [526, 398],
+        [690, 286], [895, 286], [1100, 286],
+        [490, 202], [610, 202], [1140, 202], [1265, 202]
+      ],
+      heart: [88, 352]
     }
   };
 
@@ -1467,15 +1504,269 @@
     { id: 'parafalls', label: 'MISIÓN 5 · CASCADAS DEL CIELO', theme: 'cascadas', levels: WATERFALL_LEVELS }
   ];
 
-  const byId = (id) => LEVEL_SEQUENCE.find((d) => d.id === id);
+  /* ================= V60.22 · Edición Épica: Huentitán (3 etapas) y Metro Línea 3 (3 etapas) =================
+     Se conservan intactos BARRANCA_MAP y METRO_MAP en la campaña clásica; las misiones especiales ahora tienen
+     tres escenarios ilustrados propios cada una, con jefes escalonados, biomas y cierre temático. */
+  const HUENTITAN_MIRADOR_MAP = {
+    id: 'huentitan_mirador', width: 820, height: 960,
+    surfaces: [
+      { x1: 30, x2: 265, y: 120, start: true, startX: 135 },
+      { x1: 480, x2: 790, y: 230 },
+      { x1: 60, x2: 315, y: 380 },
+      { x1: 485, x2: 790, y: 500 },
+      { x1: 40, x2: 280, y: 640 },
+      { x1: 470, x2: 790, y: 740 },
+      { x1: 60, x2: 320, y: 860 },
+      { x1: 280, x2: 790, y: 928, exit: true }
+    ],
+    planks: [{ x1: 320, x2: 460, y: 290 }, { x1: 300, x2: 470, y: 690 }],
+    crumbles: [{ x1: 330, x2: 475, y: 440 }],
+    bouncers: [{ x1: 290, x2: 370, y: 575 }],
+    movers: [{ x1: 330, x2: 435, y: 790, range: 65, vertical: 0, speed: 0.95 }],
+    ropes: [{ x: 405, y: 255, len: 150, look: 'liana', arc: true }],
+    zips: [{ x1: 680, y1: 165, x2: 240, y2: 300, look: 'liana' }],
+    stairs: [], pigeons: [],
+    gems: [
+      { x: 135, y: 80 }, { x: 560, y: 190 }, { x: 710, y: 190 }, { x: 390, y: 250 },
+      { x: 160, y: 340 }, { x: 265, y: 340 }, { x: 400, y: 400 }, { x: 580, y: 460 },
+      { x: 720, y: 460 }, { x: 330, y: 530 }, { x: 120, y: 600 }, { x: 220, y: 600 },
+      { x: 385, y: 650 }, { x: 560, y: 700 }, { x: 710, y: 700 }, { x: 180, y: 820 },
+      { x: 420, y: 888 }, { x: 640, y: 888 }
+    ],
+    exitX: 540
+  };
+
+  const HUENTITAN_ARCEDIANO_MAP = {
+    id: 'huentitan_arcediano', width: 820, height: 980,
+    surfaces: [
+      { x1: 40, x2: 260, y: 130, start: true, startX: 135 },
+      { x1: 520, x2: 790, y: 250 },
+      { x1: 40, x2: 255, y: 400 },
+      { x1: 555, x2: 790, y: 530 },
+      { x1: 20, x2: 190, y: 660 },
+      { x1: 630, x2: 800, y: 660 },
+      { x1: 40, x2: 290, y: 840 },
+      { x1: 270, x2: 790, y: 948, exit: true }
+    ],
+    planks: [{ x1: 280, x2: 410, y: 195 }, { x1: 420, x2: 540, y: 225 }, { x1: 285, x2: 430, y: 345 }],
+    crumbles: [{ x1: 220, x2: 315, y: 590 }, { x1: 355, x2: 450, y: 590 }, { x1: 490, x2: 585, y: 590 }],
+    water: [{ x1: 190, x2: 630, y: 664, depth: 120, kind: 'lago', banks: ['left', 'right'] }],
+    bouncers: [{ x1: 460, x2: 545, y: 470 }],
+    movers: [{ x1: 275, x2: 375, y: 465, range: 65, vertical: 0, speed: 0.9 }],
+    stairs: [], pigeons: [],
+    gems: [
+      { x: 135, y: 90 }, { x: 345, y: 155 }, { x: 480, y: 185 }, { x: 645, y: 210 },
+      { x: 355, y: 305 }, { x: 145, y: 360 }, { x: 325, y: 425 }, { x: 500, y: 425 },
+      { x: 665, y: 490 }, { x: 268, y: 550 }, { x: 402, y: 550 }, { x: 538, y: 550 },
+      { x: 100, y: 620 }, { x: 715, y: 620 }, { x: 320, y: 735 }, { x: 500, y: 735 },
+      { x: 160, y: 800 }, { x: 430, y: 908 }, { x: 650, y: 908 }
+    ],
+    exitX: 540
+  };
+
+  const HUENTITAN_SANTUARIO_MAP = {
+    id: 'huentitan_santuario', width: 820, height: 980,
+    surfaces: [
+      { x1: 310, x2: 510, y: 120, start: true, startX: 410 },
+      { x1: 40, x2: 270, y: 240 }, { x1: 550, x2: 780, y: 240 },
+      { x1: 90, x2: 320, y: 400, guardianPost: true }, { x1: 500, x2: 730, y: 400, guardianPost: true },
+      { x1: 40, x2: 280, y: 580 }, { x1: 540, x2: 780, y: 580 },
+      { x1: 295, x2: 525, y: 655 },
+      { x1: 40, x2: 260, y: 815 }, { x1: 560, x2: 780, y: 815 },
+      { x1: 80, x2: 740, y: 948, exit: true }
+    ],
+    water: [{ x1: 295, x2: 525, y: 635, depth: 20, kind: 'fuente', banks: ['left', 'right'] }],
+    bouncers: [{ x1: 370, x2: 450, y: 570 }],
+    crumbles: [{ x1: 345, x2: 475, y: 315 }],
+    planks: [{ x1: 290, x2: 530, y: 485 }],
+    movers: [{ x1: 245, x2: 335, y: 735, range: 45, vertical: 4 }, { x1: 485, x2: 575, y: 735, range: 45, vertical: 4 }],
+    stairs: [], pigeons: [],
+    gems: [
+      { x: 410, y: 80 }, { x: 155, y: 200 }, { x: 665, y: 200 }, { x: 410, y: 275 },
+      { x: 205, y: 360 }, { x: 615, y: 360 }, { x: 410, y: 445 }, { x: 160, y: 540 },
+      { x: 660, y: 540 }, { x: 410, y: 520 }, { x: 410, y: 605 }, { x: 290, y: 695 },
+      { x: 530, y: 695 }, { x: 150, y: 775 }, { x: 670, y: 775 }, { x: 250, y: 908 },
+      { x: 410, y: 908 }, { x: 570, y: 908 }
+    ],
+    exitX: 410
+  };
+
+  const METRO_VIADUCTO_MAP = {
+    id: 'metro_viaducto', width: 780, height: 1000,
+    trainCrossings: [
+      { y: 350, triggerY: 180, x1: 0, x2: 780, length: 240, speed: 690, direction: 1, warning: 2.7,
+        shelters: [{ x1: 120, x2: 240, floorY: 384 }] },
+      { y: 720, triggerY: 550, x1: 0, x2: 780, length: 240, speed: 700, direction: -1, warning: 2.6,
+        shelters: [{ x1: 500, x2: 620, floorY: 754 }] }
+    ],
+    surfaces: [
+      { x1: 30, x2: 260, y: 130, start: true, startX: 135 },
+      { x1: 520, x2: 755, y: 290 },
+      { x1: 40, x2: 280, y: 418 },
+      { x1: 520, x2: 755, y: 560 },
+      { x1: 35, x2: 255, y: 655 },
+      { x1: 480, x2: 750, y: 788 },
+      { x1: 40, x2: 270, y: 890 },
+      { x1: 285, x2: 755, y: 968, exit: true }
+    ],
+    belts: [
+      { x1: 260, x2: 620, y: 210, speed: 105 },
+      { x1: 140, x2: 500, y: 520, speed: -105 },
+      { x1: 120, x2: 440, y: 855, speed: 100 }
+    ],
+    planks: [{ x1: 310, x2: 455, y: 345 }],
+    movers: [{ x1: 290, x2: 410, y: 695, range: 65, vertical: 0, speed: 0.9 }],
+    stairs: [], pigeons: [],
+    gems: [
+      { x: 135, y: 90 }, { x: 355, y: 170 }, { x: 525, y: 170 }, { x: 645, y: 250 },
+      { x: 385, y: 305 }, { x: 165, y: 378 }, { x: 325, y: 480 }, { x: 635, y: 520 },
+      { x: 140, y: 615 }, { x: 350, y: 655 }, { x: 615, y: 748 }, { x: 280, y: 815 },
+      { x: 155, y: 850 }, { x: 460, y: 928 }, { x: 655, y: 928 }
+    ],
+    exitX: 520
+  };
+
+  const METRO_TRANSBORDO_MAP = {
+    id: 'metro_transbordo', width: 780, height: 1020,
+    trainCrossings: [
+      { y: 370, triggerY: 195, x1: 0, x2: 780, length: 245, speed: 740, direction: 1, warning: 2.5,
+        shelters: [{ x1: 140, x2: 260, floorY: 404 }] },
+      { y: 740, triggerY: 565, x1: 0, x2: 780, length: 245, speed: 760, direction: -1, warning: 2.4,
+        shelters: [{ x1: 510, x2: 630, floorY: 774 }] }
+    ],
+    surfaces: [
+      { x1: 30, x2: 250, y: 120, start: true, startX: 130 },
+      { x1: 520, x2: 755, y: 265 },
+      { x1: 40, x2: 290, y: 438 },
+      { x1: 530, x2: 755, y: 575 },
+      { x1: 35, x2: 245, y: 690 },
+      { x1: 470, x2: 750, y: 808 },
+      { x1: 40, x2: 280, y: 905 },
+      { x1: 270, x2: 755, y: 988, exit: true }
+    ],
+    stairs: [0, 1, 2, 3, 4, 5].map((i) => ({ x1: 470 - 30 * i, x2: 506 - 30 * i, y: 280 + 22 * i })),
+    belts: [
+      { x1: 240, x2: 540, y: 190, speed: 115 },
+      { x1: 140, x2: 520, y: 540, speed: -120 },
+      { x1: 180, x2: 520, y: 650, speed: 120 }
+    ],
+    crumbles: [{ x1: 310, x2: 450, y: 485 }, { x1: 310, x2: 440, y: 870 }],
+    movers: [{ x1: 295, x2: 390, y: 745, range: 60, vertical: 0, speed: 1.05 }],
+    pigeons: [],
+    gems: [
+      { x: 130, y: 80 }, { x: 350, y: 150 }, { x: 470, y: 150 }, { x: 645, y: 225 },
+      { x: 395, y: 315 }, { x: 185, y: 398 }, { x: 380, y: 445 }, { x: 330, y: 500 },
+      { x: 645, y: 535 }, { x: 350, y: 610 }, { x: 140, y: 650 }, { x: 610, y: 768 },
+      { x: 375, y: 830 }, { x: 160, y: 865 }, { x: 470, y: 948 }, { x: 650, y: 948 }
+    ],
+    exitX: 520
+  };
+
+  const METRO_TERMINAL_MAP = {
+    id: 'metro_terminal', width: 800, height: 1020,
+    trainCrossings: [
+      { y: 380, triggerY: 200, x1: 0, x2: 800, length: 260, speed: 790, direction: 1, warning: 2.4,
+        shelters: [{ x1: 340, x2: 460, floorY: 414 }] },
+      { y: 750, triggerY: 570, x1: 0, x2: 800, length: 260, speed: 820, direction: -1, warning: 2.3,
+        shelters: [{ x1: 120, x2: 240, floorY: 784 }, { x1: 560, x2: 680, floorY: 784 }] }
+    ],
+    surfaces: [
+      { x1: 295, x2: 505, y: 120, start: true, startX: 400 },
+      { x1: 40, x2: 255, y: 245 }, { x1: 545, x2: 760, y: 245 },
+      { x1: 280, x2: 520, y: 448 },
+      { x1: 40, x2: 250, y: 590 }, { x1: 550, x2: 760, y: 590 },
+      { x1: 40, x2: 270, y: 818 }, { x1: 530, x2: 760, y: 818 },
+      { x1: 70, x2: 730, y: 988, exit: true }
+    ],
+    belts: [
+      { x1: 110, x2: 330, y: 345, speed: 115 },
+      { x1: 470, x2: 690, y: 345, speed: -115 },
+      { x1: 255, x2: 545, y: 690, speed: 110 }
+    ],
+    movers: [
+      { x1: 280, x2: 385, y: 525, range: 60, vertical: 0, speed: 1.0, look: 'tren' },
+      { x1: 415, x2: 520, y: 895, range: 65, vertical: 0, speed: 1.05, look: 'tren' }
+    ],
+    bouncers: [{ x1: 365, x2: 435, y: 825 }],
+    stairs: [], pigeons: [],
+    gems: [
+      { x: 400, y: 80 }, { x: 145, y: 205 }, { x: 655, y: 205 }, { x: 220, y: 305 },
+      { x: 580, y: 305 }, { x: 400, y: 408 }, { x: 330, y: 485 }, { x: 145, y: 550 },
+      { x: 655, y: 550 }, { x: 400, y: 650 }, { x: 165, y: 778 }, { x: 635, y: 778 },
+      { x: 400, y: 785 }, { x: 465, y: 855 }, { x: 230, y: 948 }, { x: 400, y: 948 },
+      { x: 570, y: 948 }
+    ],
+    exitX: 400
+  };
+
+  const HUENTITAN_LEVELS = [
+    {
+      id: 'huentitan_mirador', label: 'MIRADOR DR. ATL Y MALACATE', file: 'assets/scenes/generated/barranca_verde.webp',
+      bg: 'barranca', map: buildV58(HUENTITAN_MIRADOR_MAP, { keepWidth: true, pieces: ['zip', 'plain', 'bounce', 'crumble'], zipLook: 'liana', rowsHeight: 620 }),
+      skin: 'stone_moss', sideWidth: 180, isNew: true, storyIndex: -1,
+      tint: 0xe6f3d4, wash: 0x224634, shade: 0.06, theme: 'guadalajara', room: 'alcantarilla',
+      foes: ['pigeon', 'dog', 'chile', 'bravo'], obstacles: ['spark', 'spikes', 'puddle', 'crate'],
+      foeBudget: 9, obstacleBudget: 6, sideFoes: 4,
+      boss: { kind: 'bravo', name: 'GUARDIÁN DEL MALACATE', hp: 5 }, music: 12
+    },
+    {
+      id: 'huentitan_arcediano', label: 'PUENTE DE ARCEDIANO Y RÍO SANTIAGO', file: 'assets/scenes/huentitan/02_puente_arcediano_rapidos.webp',
+      bg: 'barranca', map: buildV58(HUENTITAN_ARCEDIANO_MAP, { keepWidth: true, pieces: ['crumble', 'zip', 'bounce', 'plain'], zipLook: 'liana', rowsHeight: 640 }),
+      skin: 'stone_moss', sideWidth: 180, isNew: true, storyIndex: -1,
+      tint: 0xdff5ee, wash: 0x184244, shade: 0.06, theme: 'guadalajara', room: 'alcantarilla',
+      foes: ['piranha', 'bat', 'kid', 'bravo'], foeSkins: { piranha: 'pirana_furiosa', bat: 'murcielago_alienigena' },
+      obstacles: ['spark', 'spikes', 'puddle', 'crate'], foeBudget: 10, obstacleBudget: 6, sideFoes: 4,
+      boss: { kind: 'bat', skin: 'murcielago_alienigena', size: [54, 44], name: 'MURCIÉLAGO REY DEL SANTIAGO', hp: 6 }, music: 12
+    },
+    {
+      id: 'huentitan_santuario', label: 'CASCADAS TERMALES Y TEMPLO DEL CAÑÓN', file: 'assets/scenes/huentitan/03_cascadas_termales_templo.webp',
+      bg: 'barranca', map: buildV58(HUENTITAN_SANTUARIO_MAP, { keepWidth: true, pieces: ['zip', 'bounce', 'crumble', 'plain'], zipLook: 'liana', rowsHeight: 660 }),
+      skin: 'stone_rocks', sideWidth: 180, isNew: true, storyIndex: -1, final: true,
+      tint: 0xffe8cc, wash: 0x2a453c, shade: 0.08, theme: 'guadalajara', room: 'alcantarilla',
+      foes: ['bat', 'bravo', 'chile', 'kid'], foeSkins: { bat: 'murcielago_alienigena' },
+      obstacles: ['spark', 'spikes', 'pot', 'crate'], foeBudget: 10, obstacleBudget: 7, sideFoes: 5,
+      boss: { kind: 'maestro', name: 'SEÑOR DE LA BARRANCA', hp: 8 }, music: 15
+    }
+  ];
+
+  const METRO_L3_LEVELS = [
+    {
+      id: 'metro_viaducto', label: 'VIADUCTO ELEVADO ÁVILA CAMACHO', file: 'assets/scenes/metro/01_viaducto_elevado_l3.webp',
+      bg: 'metro', map: buildV58(METRO_VIADUCTO_MAP, { keepWidth: true, pieces: ['belt', 'vehicle', 'zip', 'plain'], vehicle: 'tren', rowsHeight: 620 }),
+      skin: 'scaffold', sideWidth: 140, isNew: true, storyIndex: -1,
+      tint: 0xf4f8ff, wash: 0x1a3044, shade: 0.04, theme: 'guadalajara', room: 'alcantarilla',
+      foes: ['drone', 'rat', 'pigeon', 'kid'], foeSkins: { drone: 'robot_centinela' },
+      obstacles: ['spark', 'puddle', 'crate', 'spikes'], foeBudget: 9, obstacleBudget: 6, sideFoes: 4,
+      boss: { kind: 'robot', name: 'CENTINELA DEL VIADUCTO', hp: 5 }, music: 10
+    },
+    {
+      id: 'metro_transbordo', label: 'BÓVEDA DE TRANSBORDO Y DOBLE VÍA', file: 'assets/scenes/generated/metro_linea3.webp',
+      bg: 'metro', map: buildV58(METRO_TRANSBORDO_MAP, { keepWidth: true, pieces: ['belt', 'crumble', 'vehicle', 'zip'], vehicle: 'tren', rowsHeight: 640 }),
+      skin: 'scaffold', sideWidth: 140, isNew: true, storyIndex: -1,
+      tint: 0xe6f4ff, wash: 0x102230, shade: 0.08, theme: 'guadalajara', room: 'alcantarilla',
+      foes: ['drone', 'rat', 'bat', 'chile'], foeSkins: { drone: 'robot_centinela' },
+      obstacles: ['spark', 'puddle', 'spikes', 'crate'], foeBudget: 10, obstacleBudget: 6, sideFoes: 4,
+      boss: { kind: 'drone', skin: 'robot_centinela', size: [54, 54], name: 'DRON DE VÍAS L3', hp: 6 }, music: 10
+    },
+    {
+      id: 'metro_terminal', label: 'GRAN TERMINAL SUBTERRÁNEA CATEDRAL L3', file: 'assets/scenes/metro/03_gran_terminal_catedral_l3.webp',
+      bg: 'metro', map: buildV58(METRO_TERMINAL_MAP, { keepWidth: true, pieces: ['belt', 'vehicle', 'bounce', 'zip'], vehicle: 'tren', rowsHeight: 660 }),
+      skin: 'scaffold', sideWidth: 140, isNew: true, storyIndex: -1, final: true,
+      tint: 0xdff6ff, wash: 0x122638, shade: 0.09, theme: 'guadalajara', room: 'alcantarilla',
+      foes: ['drone', 'robot', 'rat', 'bravo'], foeSkins: { drone: 'robot_centinela' },
+      obstacles: ['spark', 'spikes', 'puddle', 'crate'], foeBudget: 10, obstacleBudget: 7, sideFoes: 5,
+      boss: { kind: 'drone', skin: 'robot_centinela', size: [62, 64], name: 'AUTÓMATA CENTRAL L3', hp: 8 }, music: 14
+    }
+  ];
+
   const SPECIAL_MISSIONS = {
     huentitan: {
       id: 'huentitan', label: 'MISIÓN ESPECIAL · BARRANCA DE HUENTITÁN', theme: 'guadalajara', special: true,
-      levels: [Object.assign({}, byId('barranca_verde'), { label: 'BARRANCA DE HUENTITÁN · DESCENSO', storyIndex: -1 })]
+      levels: HUENTITAN_LEVELS
     },
     metro_l3: {
       id: 'metro_l3', label: 'MISIÓN ESPECIAL · METRO LÍNEA 3', theme: 'guadalajara', special: true,
-      levels: [Object.assign({}, byId('metro'), { label: 'LÍNEA 3 · ESTACIÓN SUBTERRÁNEA', storyIndex: -1 })]
+      levels: METRO_L3_LEVELS
     }
   };
 
@@ -1484,5 +1775,6 @@
     SUBMARINO_MAP, ESPACIAL_MAP, SUBMARINO_V54_MAP, ESPACIAL_V54_MAP, SUBMARINO_BASE_MAP, ESPACIAL_BASE_MAP,
     SUBMARINO_LEVEL, SUBMARINO_LEVEL_ISLA, SUBMARINO_LEVEL_BOSQUE, SUBMARINO_LEVEL_FOSA, SUBMARINO_ISLA_MAP, SUBMARINO_BOSQUE_MAP, SUBMARINO_FOSA_MAP, ESPACIAL_LEVEL, MISSIONS, SPECIAL_MISSIONS, LEVEL_SEQUENCE, SECRET_ROOMS, mirror, buildV58, V58_CFG, HAND,
     MARINE_ART, MARINE_PX, MARINE_SANCTUARY, buildMarineMap, LUNAR_ART, WATERFALL_MAPS, WATERFALL_LEVELS, PARAFALLS_DATA, BARRANCA_MAP,
+    HUENTITAN_MIRADOR_MAP, HUENTITAN_ARCEDIANO_MAP, HUENTITAN_SANTUARIO_MAP, METRO_VIADUCTO_MAP, METRO_TRANSBORDO_MAP, METRO_TERMINAL_MAP,
     buildPaintedMap, SCHOOL_ART, SCHOOL_MAPS };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

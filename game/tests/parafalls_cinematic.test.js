@@ -51,7 +51,7 @@ test('Parafalls: primer inicio y replay usan progreso persistente y assets cache
     assert.ok(sw.includes(asset), `Service Worker sin ${asset}`);
   }
   const html = read('Se_Me_Fue_El_Camion.html');
-  for (const route of ['js/core/toxifamilia.js?v=59.1.0', 'js/app/main.js?v=60.21.0', 'js/app/toxifamilia_cinematic.js?v=60.2.0', 'css/toxifamilia.css?v=58.8.40']) {
+  for (const route of ['js/core/toxifamilia.js?v=59.1.0', 'js/app/main.js?v=60.22.0', 'js/app/toxifamilia_cinematic.js?v=60.2.0', 'css/toxifamilia.css?v=58.8.40']) {
     assert.ok(html.includes(route), `HTML no versiona ${route}`);
   }
 });

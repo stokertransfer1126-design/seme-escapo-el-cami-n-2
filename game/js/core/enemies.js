@@ -435,7 +435,7 @@
             const speed = T.shotSpeed * f.shotMul;
             // V58.8.29: el Emperador Marciano (jefe de la Luna) dispara orbes más grandes y, en su segunda fase, un
             // abanico de tres; siempre tras la misma carga con aviso.
-            const emp = f.isBoss && f.skin === 'emperador_marciano';
+            const emp = f.isBoss && (f.skin === 'emperador_marciano' || f.skin === 'robot_centinela');
             for (const turn of emp && f.enraged ? [-0.2, 0, 0.2] : [0]) {
               const c = Math.cos(turn), sn = Math.sin(turn), ux = vx / dist, uy = vy / dist;
               W.shots.push({ kind: 'plasma', skin: f.skin, x: f.x + f.dir * (emp ? f.w * 0.5 : 13), y: f.y,

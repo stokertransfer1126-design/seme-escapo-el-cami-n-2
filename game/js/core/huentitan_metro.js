@@ -42,11 +42,13 @@
       pitayas: [],
       totems: [],
       thermals: [],
+      waterfalls: [],
       birds: [],
       miradoresFound: 0,
       pitayasGot: 0,
       totemsRung: 0,
       thermalsUsed: 0,
+      waterfallsCrossed: 0,
       charge: 0,
       spiritT: 0,
       streak: 0,
@@ -60,10 +62,12 @@
       signals: [],
       tickets: [],
       springs: [],
+      arches: [],
       turnstilesPassed: 0,
       signalsFlipped: 0,
       ticketsGot: 0,
       springsUsed: 0,
+      archesPassed: 0,
       charge: 0,
       expressT: 0,
       streak: 0,
@@ -75,8 +79,9 @@
     if (!W || !W.scenes) return { barranca, metro, active: false };
 
     W.scenes.forEach((sc, si) => {
-      const isBarranca = sc.bg === 'barranca' || sc.id === 'barranca_verde';
-      const isMetro = sc.bg === 'metro' || sc.id === 'metro';
+      const sid = sc.id || '';
+      const isBarranca = sc.bg === 'barranca' || sid === 'barranca_verde' || /^huentitan_/.test(sid);
+      const isMetro = sc.bg === 'metro' || sid === 'metro' || /^metro_/.test(sid);
       if (!isBarranca && !isMetro) return;
 
       const plats = safePlats(W, si);
@@ -110,6 +115,11 @@
           const pt = pickAt(plats, Math.floor(f * (n - 1)), midX + (k - 1) * 130, y0 + h * f);
           barranca.thermals.push({ id: `thm_${si}_${k}`, scene: si, x: pt.x - 26, y: pt.y, h: 115, cd: 0, phase: k * 1.7 });
         });
+        // 2 Cascadas escénicas del cañón (refrescan dash aéreo y otorgan racha sin alterar velocidad)
+        [0.32, 0.72].forEach((f, k) => {
+          const pt = pickAt(plats, Math.floor(f * (n - 1)), midX + (k === 0 ? -90 : 90), y0 + h * f);
+          barranca.waterfalls.push({ id: `wfl_${si}_${k}`, scene: si, x: pt.x, y: pt.y, w: 68, h: 118, crossed: false, cd: 0, phase: k * 2.1 });
+        });
         // Aves ambientales planeando en la barranca
         for (let k = 0; k < 5; k++) {
           barranca.birds.push({ scene: si, x: x0 + 60 + k * 145, y: y0 + 120 + (k % 3) * 230, vx: (k % 2 ? 1 : -1) * (28 + k * 6), phase: k * 1.1 });
@@ -139,6 +149,11 @@
         [0.34, 0.64, 0.86].forEach((f, k) => {
           const pt = pickAt(plats, Math.floor(f * (n - 1)), midX + (k - 1) * 85, y0 + h * f);
           metro.springs.push({ id: `spr_${si}_${k}`, scene: si, x: pt.x - 28, y: pt.y, cd: 0, bounceT: 0 });
+        });
+        // 2 Arcos de energía L3 (refrescan dash aéreo y otorgan racha sin forzar velocidad)
+        [0.30, 0.70].forEach((f, k) => {
+          const pt = pickAt(plats, Math.floor(f * (n - 1)), midX + (k === 0 ? 75 : -75), y0 + h * f);
+          metro.arches.push({ id: `arc_${si}_${k}`, scene: si, x: pt.x, y: pt.y, h: 96, passed: false, cd: 0, phase: k * 1.8 });
         });
       }
     });
@@ -290,6 +305,27 @@
           ctx.burst(th.x, P.y, '#c4ff9e', 8, 130);
         }
       }
+      // Cascadas escénicas del cañón: refrescan dash aéreo y suman racha sin alterar velocidad
+      for (const wf of B.waterfalls || []) {
+        if (wf.scene !== si) continue;
+        wf.phase += dt * 3.6;
+        if (wf.cd > 0) wf.cd = Math.max(0, wf.cd - dt);
+        if (wf.cd <= 0 && Math.abs(P.x - wf.x) < wf.w * 0.55 && P.y <= wf.y + 12 && P.y >= wf.y - wf.h) {
+          wf.cd = 3.5;
+          P.airDash = true;
+          if (!wf.crossed) {
+            wf.crossed = true;
+            B.waterfallsCrossed++;
+            if (run) run.gems += 2;
+            const pts = addStreak(B, 210, 20, run, P, 'barranca', ctx);
+            ctx.emit('sfx', { name: 'miradorPing' });
+            ctx.burst(wf.x, P.y - 24, '#7af0ff', 12, 165);
+            ctx.message('barrancaWaterfall', `💧 CASCADA DEL CAÑÓN · DASH RECARGADO · +${pts} PTS`, 2, 1.8);
+          } else {
+            ctx.burst(wf.x, P.y - 20, '#9bf5ff', 6, 110);
+          }
+        }
+      }
     }
 
     // --- 2. METRO LÍNEA 3 (MI TREN) ---
@@ -372,6 +408,27 @@
           P.airDash = true;
           ctx.emit('sfx', { name: 'bounce' });
           ctx.burst(spr.x, spr.y - 6, '#ffe066', 8, 130);
+        }
+      }
+      // Arcos de energía L3: refrescan dash aéreo y suman racha sin forzar velocidad
+      for (const arc of M.arches || []) {
+        if (arc.scene !== si) continue;
+        arc.phase += dt * 4.2;
+        if (arc.cd > 0) arc.cd = Math.max(0, arc.cd - dt);
+        if (arc.cd <= 0 && Math.abs(P.x - arc.x) < 34 && P.y <= arc.y + 12 && P.y >= arc.y - arc.h) {
+          arc.cd = 3.5;
+          P.airDash = true;
+          if (!arc.passed) {
+            arc.passed = true;
+            M.archesPassed++;
+            if (run) run.gems += 2;
+            const pts = addStreak(M, 220, 22, run, P, 'metro', ctx);
+            ctx.emit('sfx', { name: 'turnstileBeep' });
+            ctx.burst(arc.x, P.y - 24, '#38bdf8', 12, 165);
+            ctx.message('metroArch', `⚡ ARCO DE ENERGÍA L3 · DASH RECARGADO · +${pts} PTS`, 2, 1.8);
+          } else {
+            ctx.burst(arc.x, P.y - 20, '#7dd3fc', 6, 110);
+          }
         }
       }
     }

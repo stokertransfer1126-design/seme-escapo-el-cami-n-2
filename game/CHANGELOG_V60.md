@@ -1,3 +1,17 @@
+# V60.22.0 · Edición Épica (Reconstrucción Integral de Huentitán, Metro L3, Aula Secreta, Interiores y Pista de Cross)
+
+- **Barranca de Huentitán reconstruida (`SPECIAL_MISSIONS.huentitan`, 3 etapas épicas):**
+  - Pasa de 1 tramo reciclado a **3 escenarios propios**: *Mirador Dr. Atl y Malacate* (`barranca_verde.webp`, liana oscilante `arc`), *Puente de Arcediano y Río Santiago* (`02_puente_arcediano_rapidos.webp`, laguna nadable, piraña furiosa y Murciélago Rey) y *Cascadas Termales y Templo del Cañón* (`03_cascadas_termales_templo.webp`, terrazas simétricas, géiser y *Señor de la Barranca*).
+  - **2 cascadas escénicas** por etapa que recargan *dash* aéreo y suman racha, más final temático propio: **Cabina del Teleférico** sobre el Río Santiago turquesa.
+- **Metro Línea 3 reconstruido (`SPECIAL_MISSIONS.metro_l3`, 3 etapas épicas):**
+  - Pasa de 1 tramo a **3 escenarios propios**: *Viaducto Elevado Ávila Camacho* (`01_viaducto_elevado_l3.webp`), *Bóveda de Transbordo y Doble Vía* (`metro_linea3.webp`) y *Gran Terminal Subterránea Catedral L3* (`03_gran_terminal_catedral_l3.webp`), con `robot_centinela` con patrón de abanico de 3 orbes al enfurecerse.
+  - **2 arcos de energía L3** por etapa, refugios de tren validados en las 3 dificultades, perfiles `TOXI_STYLE` propios y final temático **Tren Expreso Línea 3**.
+- **Aula Secreta y 22+ cámaras interiores ilustradas (`SECRET_ROOMS.aula_escolar`, `drawRoomBackground`):**
+  - *Aula Secreta del Archivo* remasterizada (`scale: 0.78`, 10 repisas alineadas al mobiliario con saltos cómodos, 22 cristales, corazón, 6 enemigos incluyendo `maestro` de 7 HP, haces de sol, aura cian del portal y resaltes cálidos en bordes).
+  - *Submarino* reutiliza las 3 pinturas `underwater/v59/*.webp` (cáusticas y burbujas), *Espacio* estrena `room_boveda_lunar.webp` (escáner y estrellas), *Barranca* usa `gruta_cascada.webp` (luciérnagas), *Metro L3* estrena *Control Técnico L3* (mapa LED animado) y *Guadalajara* estrena `room_boveda_tapatia.webp` (faroles y reflejos).
+- **Pista de Cross evolucionada (`js/core/motocross.js`, `js/app/motocross_render.js`):**
+  - Cada pista tiene ahora su propio panorama (`pista_cross.webp`, `pista_canon_roca.webp`, `pista_volcan_nocturno.webp` con resplandor de cráter y brasas), **aros de fuego aéreos** (`+350 pts`, `+28` nitro, turbo y fuegos artificiales), **cajas acrobáticas destruibles** (`+2 ◆`, `+180 pts`, `+15` nitro sin frenar) y fuegos artificiales en aterrizajes perfectos.
+
 # V60.21.0 · Edición Maestra (Pulido Meticuloso Total: Espejo 100 % Legible, Proyectiles/Telegrafías Artesanales, Móvil/Mando, Auras en Motos y Logros Integrados)
 
 - **Modo Espejo 100 % consistente en campaña y Torneo de Jefes (`js/app/render.js`, `js/app/boss_rush_render.js`, `js/app/input.js`):**

@@ -28,7 +28,9 @@
   function length(id) {
     if (id === 'calzada') return NS.Chase ? NS.Chase.SECTIONS.length : 5;
     const M = NS.LEVELS && NS.LEVELS.MISSIONS && NS.LEVELS.MISSIONS.find((m) => m.id === id);
-    return M ? M.levels.length : 0;
+    if (M) return M.levels.length;
+    const SP = NS.LEVELS && NS.LEVELS.SPECIAL_MISSIONS && NS.LEVELS.SPECIAL_MISSIONS[id];
+    return SP && SP.levels ? SP.levels.length : 0;
   }
   /** Ids de todos los tramos con contrato (para las medallas de objetivo opcional). */
   function tramoIds() {

@@ -40,13 +40,13 @@ test('cada fondo nuevo tiene PNG fuente válido y WebP optimizado incluido en la
   }
 });
 
-test('V60.21.0 renueva la versión del juego, los módulos cambiados y la caché PWA', () => {
+test('V60.22.0 renueva la versión del juego, los módulos cambiados y la caché PWA', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Se_Me_Fue_El_Camion.html'), 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.equal(NS.CONFIG.version, '60.21.0');
-  assert.match(sw, /CACHE_PREFIX \+ '60\.21\.0'/);
-  for (const file of ['js/core/config.js', 'js/core/boss_rush.js', 'js/app/render.js', 'js/app/chase_render.js', 'js/app/motocross_render.js', 'js/app/boss_rush_render.js', 'js/app/input.js', 'js/app/ui.js', 'js/app/main.js']) {
-    assert.ok(html.includes('<script src="' + file + '?v=60.21.0"></script>'), 'HTML: ' + file);
-    assert.ok(sw.includes('"' + file + '?v=60.21.0"'), 'PWA: ' + file);
+  assert.equal(NS.CONFIG.version, '60.22.0');
+  assert.match(sw, /CACHE_PREFIX \+ '60\.22\.0'/);
+  for (const [file, v] of [['js/core/config.js', '60.22.0'], ['js/core/boss_rush.js', '60.21.0'], ['js/app/render.js', '60.22.0'], ['js/app/chase_render.js', '60.21.0'], ['js/app/motocross_render.js', '60.22.0'], ['js/app/boss_rush_render.js', '60.21.0'], ['js/app/input.js', '60.21.0'], ['js/app/ui.js', '60.22.0'], ['js/app/main.js', '60.22.0']]) {
+    assert.ok(html.includes('<script src="' + file + '?v=' + v + '"></script>'), 'HTML: ' + file);
+    assert.ok(sw.includes('"' + file + '?v=' + v + '"'), 'PWA: ' + file);
   }
 });

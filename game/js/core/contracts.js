@@ -75,7 +75,21 @@
     parafalls_2: { main: { type: 'aros', n: 3 }, bonus: { type: 'balizas', n: 2 }, mod: 'viento',
       why: 'El viento de las cascadas empuja. Planea por los aros del cielo y enciende las balizas del mirador.' },
     parafalls_3: { main: { type: 'balizas', n: 2 }, bonus: { type: 'intacto' }, mod: null,
-      why: 'Activa las balizas finales para cargar el Portal de Parafalls y volver rumbo a Puente Grande.' }
+      why: 'Activa las balizas finales para cargar el Portal de Parafalls y volver rumbo a Puente Grande.' },
+    // MISIÓN ESPECIAL · BARRANCA DE HUENTITÁN (3 PARADAS ÉPICAS)
+    huentitan_mirador: { main: { type: 'jefe' }, bonus: { type: 'cristales', n: 22 }, mod: 'viento',
+      why: 'El Guardián del Malacate tomó el mirador Dr. Atl. Desciende entre lianas y vientos del cañón para abrir paso.' },
+    huentitan_arcediano: { main: { type: 'caceria', n: 7 }, bonus: { type: 'intacto' }, mod: null,
+      why: 'El puente de Arcediano cruza los rápidos del río Santiago. Despeja pirañas y murciélagos antes del santuario.' },
+    huentitan_santuario: { main: { type: 'jefe' }, bonus: { type: 'rapido', t: 85 }, mod: null,
+      why: 'Las cascadas termales esconden al Señor de la Barranca. Vence su guardia y alcanza la cabina del teleférico.' },
+    // MISIÓN ESPECIAL · METRO LÍNEA 3 (3 PARADAS ÉPICAS)
+    metro_viaducto: { main: { type: 'jefe' }, bonus: { type: 'cristales', n: 20 }, mod: 'viento',
+      why: 'El Centinela del Viaducto bloquea Ávila Camacho. Esquiva los trenes L3 en los refugios y recupera la vía.' },
+    metro_transbordo: { main: { type: 'contrarreloj', t: 56 }, bonus: { type: 'gatas', n: 2 }, mod: 'noche',
+      why: 'La bóveda de transbordo quedó en penumbra con bandas opuestas. ¡Llega al andén central antes del cierre!' },
+    metro_terminal: { main: { type: 'jefe' }, bonus: { type: 'intacto' }, mod: 'noche',
+      why: 'El Autómata Central L3 vigila la terminal Catedral. Derrótalo y aborda el Tren Expreso de vuelta.' }
   };
 
   const DIFF_TIME = { facil: 1.4, normal: 1, dificil: 0.82 };

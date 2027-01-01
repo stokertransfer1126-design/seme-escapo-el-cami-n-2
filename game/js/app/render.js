@@ -976,7 +976,9 @@
     ctx.rect(x1, Math.max(V.y1, ySeam - 40), x2 - x1, Math.min(V.y2, ySeam + 96) - Math.max(V.y1, ySeam - 40));
     ctx.clip();
 
-    if (id === 'metro' || pid === 'metro') {
+    const isMetro = id === 'metro' || pid === 'metro' || (sc && sc.bg === 'metro') || (prevSc && prevSc.bg === 'metro');
+    const isBarranca = id === 'barranca_verde' || pid === 'barranca_verde' || (sc && sc.bg === 'barranca') || (prevSc && prevSc.bg === 'barranca');
+    if (isMetro) {
       const g = ctx.createLinearGradient(0, ySeam - 28, 0, ySeam + 58);
       g.addColorStop(0, 'rgba(14,28,38,0)');
       g.addColorStop(0.38, 'rgba(14,28,38,0.92)');
@@ -996,7 +998,7 @@
       return;
     }
 
-    if (id === 'barranca_verde' || pid === 'barranca_verde') {
+    if (isBarranca) {
       const g = ctx.createLinearGradient(0, ySeam - 34, 0, ySeam + 74);
       g.addColorStop(0, 'rgba(26,56,44,0)');
       g.addColorStop(0.35, 'rgba(30,66,52,0.84)');
@@ -1840,10 +1842,12 @@
       if (sc.theme === 'submarino' || sc.theme === 'espacial') continue; // fondo completo, sin fachadas urbanas
       if (!inView(V, sc.x0, sc.startY, sc.x0 + sc.drawW, sc.endY)) continue;
       const id = sc.id || '';
+      const isBarranca = id === 'barranca_verde' || sc.bg === 'barranca';
+      const isMetro = id === 'metro' || sc.bg === 'metro';
       const school = sc.theme === 'escuela', night = sc.shade > 0.1;
-      const wall = id === 'barranca_verde' ? '#234236'
+      const wall = isBarranca ? '#234236'
         : id === 'parque_metropolitano' ? '#38291e'
-        : id === 'metro' ? '#122530'
+        : isMetro ? '#122530'
         : id === 'mercado_tapatio' ? '#523225'
         : id === 'tlaquepaque' ? '#b84a48'
         : id === 'azoteas' ? '#3e2c38'
@@ -1851,9 +1855,9 @@
         : (id === 'arcadas' || id === 'anden_tren_ligero') ? '#1f2e38'
         : school ? (night ? '#172c3b' : '#294754')
         : (night ? '#282735' : '#483a3d');
-      const trim = id === 'barranca_verde' ? '#355e4b'
+      const trim = isBarranca ? '#355e4b'
         : id === 'parque_metropolitano' ? '#295834'
-        : id === 'metro' ? '#263640'
+        : isMetro ? '#263640'
         : id === 'mercado_tapatio' ? '#f6c344'
         : id === 'tlaquepaque' ? '#d99338'
         : id === 'azoteas' ? '#8c6978'
@@ -1869,7 +1873,7 @@
         fillRect(x1 + (side < 0 ? band - 4 : 0), y1, 4, y2 - y1, trim, 0.68);
         fillRect(x1, sc.startY + 5, band, 4, trim, 0.78);
 
-        if (id === 'barranca_verde') {
+        if (isBarranca) {
           for (let fy = sc.startY + 26; fy < sc.endY - 24; fy += 86) {
             if (fy + 46 < V.y1 || fy > V.y2) continue;
             fillRect(x1 + 3, fy, band - 6, 8, '#355e4b', 0.72);
@@ -1890,7 +1894,7 @@
           }
           continue;
         }
-        if (id === 'metro') {
+        if (isMetro) {
           for (let ty = Math.floor(y1 / 24) * 24; ty < y2; ty += 24) {
             fillRect(x1 + 3, ty + 1, band - 6, 1, 'rgba(170,220,235,0.16)');
           }
@@ -2527,6 +2531,8 @@
       return;
     }
     if(W.schoolMission){drawSchoolStreet(G,V,T);return;}
+    if(W.huentitanFinale){drawHuentitanFinale(G,V,T);return;}
+    if(W.metroFinale){drawMetroFinale(G,V,T);return;}
     if (y > V.y2 || y + 260 < V.y1) return;
     const special = W.scenes.length === 1 ? W.scenes[0].theme : null;
     if (special === 'submarino' || special === 'espacial') {
@@ -2598,6 +2604,107 @@
     for (const wx of [x1 + 70, x2 - 70]) { circle(wx, y2 + 2, 17, '#101418'); circle(wx, y2 + 2, 7, '#8b969c'); }
   }
 
+  /* V60.22 · Finales temáticos de Huentitán (Cabina del Teleférico) y Metro Línea 3 (Tren Expreso L3). */
+  function drawHuentitanFinale(G, V, T) {
+    const W = G.world, y = W.bounds.streetY, bus = W.bus;
+    if (y > V.y2 + 60 || y + 260 < V.y1) return;
+    // Fondo de barranca y Río Santiago turquesa bajo la terraza del mirador.
+    const sg = ctx.createLinearGradient(0, y - 280, 0, y + 220);
+    sg.addColorStop(0, '#163532'); sg.addColorStop(0.55, '#1e524a'); sg.addColorStop(1, '#0e3640');
+    ctx.fillStyle = sg; ctx.fillRect(V.x1, y - 280, V.x2 - V.x1, 500);
+    // Agua turquesa del Río Santiago con destellos.
+    fillRect(V.x1, y + 20, V.x2 - V.x1, 200, '#105c68', 0.92);
+    for (let rx = Math.floor(V.x1 / 80) * 80; rx < V.x2; rx += 80) {
+      fillRect(rx + ((T * 36) % 80), y + 48 + (hash(rx, 7) % 50), 38, 3, '#88f5e6', 0.35);
+    }
+    // Terraza de piedra del mirador.
+    fillRect(V.x1, y, V.x2 - V.x1, 22, '#697268');
+    fillRect(V.x1, y, V.x2 - V.x1, 4, '#b8d9a8', 0.72);
+    // Barandal y faroles cálidos.
+    for (let bx = Math.floor(V.x1 / 96) * 96; bx < V.x2; bx += 96) {
+      fillRect(bx, y - 34, 5, 34, '#3d4f44');
+      circle(bx + 2, y - 38, 5, '#ffe694', 0.75 + 0.15 * Math.sin(T * 3 + bx));
+      circle(bx + 2, y - 38, 18, '#ffd36b', 0.11);
+    }
+    line(V.x1, y - 28, V.x2, y - 28, '#87a38e', 0.7, 2);
+    // Torres y cable del Teleférico.
+    const cx0 = (bus.x1 + bus.x2) * 0.5;
+    fillRect(bus.x1 - 54, y - 245, 14, 245, '#344743');
+    fillRect(bus.x2 + 40, y - 245, 14, 245, '#344743');
+    line(V.x1, y - 230, V.x2, y - 262, '#d2e2de', 0.85, 3);
+    line(V.x1, y - 224, V.x2, y - 256, '#7ba39b', 0.65, 1.5);
+    // Letrero de estación sobre el mirador (bajo la franja del andén, siempre 100% legible).
+    fillRR(cx0 - 156, y + 36, 312, 26, 7, '#0f2926', 0.96);
+    ring(cx0, y + 49, 154, 12, '#7ef59e', 0.55, 1.5);
+    text('ESTACIÓN TELEFÉRICO · HUENTITÁN', cx0, y + 49, 12, '#a6ffd0');
+    // Cabina panorámica del Teleférico (se eleva al abordar, techo bajo la cornisa superior).
+    const lift = bus.state === 'boarding' ? Math.max(0, G.timers.victory - 0.6) : 0;
+    const ox = lift * lift * 180, oy = -lift * lift * 52;
+    const sway = Math.sin(T * 1.9) * (bus.state === 'waiting' ? 2.0 : 1);
+    const gx = cx0 + ox + sway, gy = y - 10 + oy;
+    const open = bus.state === 'boarding' || Math.abs(G.P.x - (bus.doorX1 + bus.doorX2) * 0.5) < 150;
+    // Brazos de suspensión hasta el cable.
+    line(gx, gy - 102, gx, y - 242 + oy * 0.25, '#c2d8d3', 0.95, 5);
+    fillRR(gx - 22, y - 248 + oy * 0.25, 44, 10, 4, '#f59e0b');
+    // Cuerpo de la cabina.
+    fillRR(gx - 96, gy - 102, 192, 98, 16, '#0f766e', 0.98);
+    fillRR(gx - 92, gy - 98, 184, 22, 10, '#ecfdf5', 0.95);
+    fillRect(gx - 96, gy - 22, 192, 9, '#fbbf24', 0.95);
+    // Ventanas panorámicas y puerta central iluminada.
+    fillRR(gx - 82, gy - 70, 48, 42, 7, '#a7f3d0', 0.42);
+    fillRR(gx + 34, gy - 70, 48, 42, 7, '#a7f3d0', 0.42);
+    fillRR(gx - 24, gy - 72, 48, 62, 6, open ? '#fef08a' : '#0b2f30', open ? 0.9 : 0.95);
+    text('L-CAÑÓN', gx, gy - 87, 10, '#0f4c45');
+    if (open && bus.state === 'waiting') ring((bus.doorX1 + bus.doorX2) * 0.5, y - 4, 42, 8, '#7ef59e', 0.65 + 0.3 * Math.sin(T * 6), 2.2);
+  }
+
+  function drawMetroFinale(G, V, T) {
+    const W = G.world, y = W.bounds.streetY, bus = W.bus;
+    if (y > V.y2 + 60 || y + 260 < V.y1) return;
+    // Bóveda subterránea de la Gran Terminal Catedral L3.
+    const bg = ctx.createLinearGradient(0, y - 270, 0, y);
+    bg.addColorStop(0, '#0a1624'); bg.addColorStop(1, '#182f46');
+    ctx.fillStyle = bg; ctx.fillRect(V.x1, y - 270, V.x2 - V.x1, 270);
+    for (let ax = Math.floor(V.x1 / 140) * 140; ax < V.x2; ax += 140) {
+      fillRR(ax + 12, y - 224, 116, 210, 56, '#0f2033', 0.92);
+      fillRect(ax + 34, y - 210, 72, 6, '#7ef5ff', 0.55);
+      ellipse(ax + 70, y - 196, 52, 22, '#38bdf8', 0.14);
+    }
+    // Franja institucional L3 y tablero LED de ruta (ubicado bajo el andén, 100% despejado).
+    fillRect(V.x1, y - 236, V.x2 - V.x1, 8, '#7a1f3d', 0.95);
+    const cx0 = (bus.x1 + bus.x2) * 0.5;
+    // Andén con franja táctil amarilla y vías.
+    fillRect(V.x1, y, V.x2 - V.x1, 22, '#24313f');
+    fillRect(V.x1, y + 2, V.x2 - V.x1, 6, '#facc15', 0.92);
+    fillRect(V.x1, y + 22, V.x2 - V.x1, 200, '#0c131c');
+    fillRect(V.x1, y + 34, V.x2 - V.x1, 4, '#64748b', 0.65);
+    fillRect(V.x1, y + 48, V.x2 - V.x1, 4, '#64748b', 0.65);
+    fillRR(cx0 - 156, y + 58, 312, 26, 7, '#091522', 0.96);
+    ring(cx0, y + 71, 154, 12, '#38bdf8', 0.55, 1.5);
+    text('TERMINAL CATEDRAL · LÍNEA 3', cx0, y + 71, 12, '#7ef5ff');
+    // Tren Expreso Línea 3 (articulado, techo limpio bajo la pasarela superior).
+    const off = bus.state === 'boarding' ? Math.max(0, G.timers.victory - 0.8) ** 2 * 310 : 0;
+    const x1 = bus.x1 - 40 + off, w = bus.x2 - bus.x1 + 80, ty = y - 110, th = 102;
+    const open = bus.state === 'boarding' || Math.abs(G.P.x - (bus.doorX1 + bus.doorX2) * 0.5) < 150;
+    fillRR(x1, ty, w, th, 14, '#dbeafe', 0.98);
+    fillRR(x1, ty, w, 22, 10, '#0284c7', 0.98);
+    fillRect(x1, ty + th - 22, w, 10, '#ec4899', 0.95);
+    fillRect(x1, ty + th - 12, w, 12, '#1e293b', 0.98);
+    // Ventanas del vagón (solo fuera de la puerta).
+    const doorX = bus.doorX1 + off, doorW = bus.doorX2 - bus.doorX1;
+    for (let wx = x1 + 132; wx < x1 + w - 58; wx += 54) {
+      fillRR(wx, ty + 30, 40, 36, 6, '#0f172a', 0.96);
+      fillRect(wx + 4, ty + 34, 32, 9, '#38bdf8', 0.25);
+    }
+    // Faros LED.
+    circle(x1 + w - 18, ty + th - 30, 8, '#fef08a', 0.95);
+    circle(x1 + w - 18, ty + th - 30, 24, '#fff7bd', 0.18);
+    // Puertas deslizantes.
+    fillRR(doorX, ty + 26, doorW, th - 38, 6, open ? '#fef08a' : '#0b1928', open ? 0.9 : 0.96);
+    text('EXPRESO L3 · MI TREN', x1 + w * 0.5, ty + 11, 11, '#ffffff');
+    if (open && bus.state === 'waiting') ring((bus.doorX1 + bus.doorX2) * 0.5, y - 4, 42, 8, '#38bdf8', 0.65 + 0.3 * Math.sin(T * 6), 2.2);
+  }
+
   /* V58.7 · Zonas secretas: la ilustración panorámica del paquete, fija a la zona (se pisa lo que se ve). Alrededor,
      el color de su borde para que la cámara nunca muestre un hueco; en el santuario, la roca del techo de la cueva
      (sobre el borde de arriba del dibujo) y burbujas que suben; en la estación, estrellas que titilan. */
@@ -2632,40 +2739,165 @@
         circle(sx, sy, 1 + (k % 2) * 0.6, '#ffffff', 0.25 + 0.55 * tw);
       }
     } else if (school) {
+      const h = ay2 - ay1;
+      // V60.22: haces de sol diagonales desde ambas ventanas altas.
+      ctx.save();
+      for (const wxFrac of [0.34, 0.77]) {
+        const gx1 = r.x1 + w * wxFrac, gy1 = ay1 + h * 0.14;
+        const lg = ctx.createLinearGradient(gx1, gy1, gx1 - w * 0.08, ay2 - 20);
+        lg.addColorStop(0, 'rgba(255,244,195,0.22)'); lg.addColorStop(1, 'rgba(255,244,195,0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.moveTo(gx1 - w * 0.06, gy1); ctx.lineTo(gx1 + w * 0.06, gy1);
+        ctx.lineTo(gx1 - w * 0.01, ay2 - 10); ctx.lineTo(gx1 - w * 0.18, ay2 - 10);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      // Aura cian pulsante en el portal de la izquierda.
+      const px = r.x1 + w * 0.16, py = ay1 + h * 0.61;
+      const pPulse = 0.20 + 0.09 * Math.sin(T * 3.4);
+      const pg = ctx.createRadialGradient(px, py, 6, px, py, w * 0.13);
+      pg.addColorStop(0, 'rgba(92,232,255,' + (pPulse + 0.18).toFixed(3) + ')');
+      pg.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(px, py, w * 0.11, h * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+      // Resaltes cálidos sutiles en los bordes de repisas escalables para lectura instantánea.
+      const s = r.scale || 0.78;
+      const hints = [[8, 172, 396], [276, 505, 642], [294, 386, 536], [625, 1190, 640], [598, 1195, 542], [440, 612, 432], [600, 1192, 320], [412, 695, 236], [1055, 1345, 236], [1396, 1515, 642]];
+      for (const [lx1, lx2, ly] of hints) {
+        const x1 = r.x1 + lx1 * s, x2 = r.x1 + lx2 * s, y = ay1 + ly * s;
+        fillRect(x1, y - 1, x2 - x1, 2.5, '#ffe59c', 0.30 + 0.10 * Math.sin(T * 2 + ly * 0.05));
+      }
+      // Motas doradas flotando en la luz.
       const span = Math.max(1, r.y2 - ay1 - 16);
-      for (let k = 0; k < 8; k++) {
-        const sx = r.x1 + (hash(k, 41) / 997) * w;
-        const sy = ay1 + ((hash(k, 83) / 997 * span + T * (2 + (k % 3))) % span);
+      for (let k = 0; k < 20; k++) {
+        const sx = r.x1 + (hash(k, 41) / 997) * w + Math.sin(T * 0.9 + k) * 6;
+        const sy = ay1 + ((hash(k, 83) / 997 * span + T * (3 + (k % 3) * 1.4)) % span);
         if (sx < V.x1 - 4 || sx > V.x2 + 4 || sy < V.y1 - 4 || sy > V.y2 + 4) continue;
-        const tw = 0.5 + 0.5 * Math.sin(T * 0.7 + k);
-        circle(sx, sy, 0.8 + (k % 2) * 0.5, '#efe5c3', 0.12 + 0.12 * tw);
+        const tw = 0.5 + 0.5 * Math.sin(T * 1.2 + k);
+        circle(sx, sy, 1 + (k % 2) * 0.7, '#fff1bf', 0.18 + 0.22 * tw);
       }
     }
   }
+
+  const SUB_ROOM_ART = [
+    'assets/scenes/underwater/v59/canal_inundado_redisenio.webp',
+    'assets/scenes/underwater/v59/bosque_algas.webp',
+    'assets/scenes/underwater/v59/fosa_azul.webp'
+  ];
 
   function drawRoomBackground(r, V, T) {
     if (!inView(V, r.x1 - 60, r.y1 - 60, r.x2 + 60, r.y2 + 60)) return;
     if (r.secret) { drawSecretRoom(r, V, T); return; }
     if(r.schoolArt){const im=image('assets/scenes/school_pro/room_'+r.schoolArt+'.webp');if(ready(im)){fillRect(r.x1-60,r.y1-60,r.x2-r.x1+120,r.y2-r.y1+120,'#263039');ctx.drawImage(im,r.x1,r.y1,r.x2-r.x1,r.y2-r.y1);drawSchoolFurniture(r,V);drawRoomLight(r,T);return;}}
+    const rw = r.x2 - r.x1, rh = r.y2 - r.y1;
     if (r.theme === 'gruta') {
       const im = image('assets/cinematica/llegadas/gruta_cascada.webp');
-      fillRect(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1, '#1d4046');
-      if (ready(im)) ctx.drawImage(im, r.x1, r.y1, r.x2-r.x1, r.y2-r.y1);
-      fillRect(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1, '#102b38', .48);
+      fillRect(r.x1, r.y1, rw, rh, '#1d4046');
+      if (ready(im)) ctx.drawImage(im, r.x1, r.y1, rw, rh);
+      fillRect(r.x1, r.y1, rw, rh, '#102b38', .42);
       return;
     }
+    // V60.22 · Cámaras interiores ilustradas por mundo/bioma (reemplazan las cajas verdes planas).
+    if (r.sceneTheme === 'submarino') {
+      const im = image(SUB_ROOM_ART[Math.abs(r.index | 0) % SUB_ROOM_ART.length]);
+      fillRect(r.x1 - 40, r.y1 - 40, rw + 80, rh + 80, '#072230');
+      if (ready(im)) ctx.drawImage(im, r.x1, r.y1, rw, rh);
+      fillRect(r.x1, r.y1, rw, rh, '#042436', 0.28);
+      for (let i = 0; i < 4; i++) {
+        const cx = r.x1 + rw * (0.14 + i * 0.24) + Math.sin(T * 1.4 + i) * 18;
+        ctx.save();
+        const cg = ctx.createLinearGradient(cx, r.y1, cx + 28, r.y2);
+        cg.addColorStop(0, 'rgba(125,245,255,0.20)'); cg.addColorStop(1, 'rgba(125,245,255,0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath(); ctx.moveTo(cx - 18, r.y1); ctx.lineTo(cx + 22, r.y1); ctx.lineTo(cx + 58, r.y2); ctx.lineTo(cx - 2, r.y2); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      for (let k = 0; k < 14; k++) {
+        const bx = r.x1 + (hash(k, 19) % 1000) / 1000 * rw;
+        const by = r.y2 - ((T * (20 + (k % 4) * 7) + k * 41) % (rh - 20));
+        ring(bx + Math.sin(T * 2.2 + k) * 4, by, 2.2 + (k % 3), 2.2 + (k % 3), '#c6f8ff', 0.45, 1);
+      }
+      return;
+    }
+    if (r.sceneTheme === 'espacial') {
+      const im = image('assets/scenes/rooms/room_boveda_lunar.webp');
+      fillRect(r.x1 - 40, r.y1 - 40, rw + 80, rh + 80, '#090d1f');
+      if (ready(im)) ctx.drawImage(im, r.x1, r.y1, rw, rh);
+      else fillRect(r.x1, r.y1, rw, rh, '#151c3b');
+      fillRect(r.x1, r.y1, rw, rh, '#091028', 0.16);
+      // Barrido sutil de escáner lunar y estrellas.
+      const scanX = r.x1 + ((T * 85) % rw);
+      fillRect(scanX, r.y1, 2, rh, '#5eead4', 0.20);
+      for (let k = 0; k < 14; k++) {
+        const sx = r.x1 + (hash(k, 31) % 1000) / 1000 * rw;
+        const sy = r.y1 + (hash(k, 13) % 450) / 1000 * rh;
+        circle(sx, sy, 1.2, '#e0f2fe', 0.35 + 0.45 * Math.sin(T * 2.6 + k));
+      }
+      return;
+    }
+    if (r.sceneBg === 'barranca') {
+      const im = image('assets/cinematica/llegadas/gruta_cascada.webp');
+      fillRect(r.x1 - 40, r.y1 - 40, rw + 80, rh + 80, '#0e2822');
+      if (ready(im)) ctx.drawImage(im, r.x1, r.y1, rw, rh);
+      fillRect(r.x1, r.y1, rw, rh, '#12382b', 0.28);
+      for (let k = 0; k < 14; k++) {
+        const fx = r.x1 + (hash(k, 23) % 1000) / 1000 * rw + Math.sin(T * 1.6 + k) * 10;
+        const fy = r.y1 + (hash(k, 47) % 900) / 1000 * rh + Math.cos(T * 1.2 + k) * 6;
+        circle(fx, fy, 2.2, '#a7f3d0', 0.38 + 0.42 * Math.sin(T * 3.5 + k));
+      }
+      return;
+    }
+    if (r.sceneBg === 'metro') {
+      // Cuarto de Control Técnico Línea 3 (paneles metálicos, mapa LED animado y luces de seguridad).
+      fillRect(r.x1 - 40, r.y1 - 40, rw + 80, rh + 80, '#0b1420');
+      fillRect(r.x1, r.y1, rw, rh, '#122130');
+      for (let px = r.x1; px < r.x2; px += 95) {
+        fillRect(px + 2, r.y1, 91, rh, '#16283b', 0.7);
+        fillRect(px, r.y1, 2, rh, '#27425c', 0.75);
+      }
+      // Mapa esquemático LED de la Línea 3.
+      const mx = r.x1 + 90, my = r.y1 + 58, mw = rw - 180, mh = 96;
+      fillRR(mx, my, mw, mh, 10, '#09121e', 0.94);
+      ring(mx + mw * 0.5, my + mh * 0.5, mw * 0.49, mh * 0.48, '#38bdf8', 0.45, 1.5);
+      line(mx + 38, my + mh * 0.54, mx + mw - 38, my + mh * 0.54, '#ec4899', 0.92, 5);
+      for (let s = 0; s < 8; s++) {
+        const sx = mx + 44 + ((mw - 88) * s) / 7;
+        const lit = Math.floor(T * 2.5) % 8 === s;
+        circle(sx, my + mh * 0.54, lit ? 7 : 5, lit ? '#fef08a' : '#38bdf8', 0.95);
+      }
+      text('CONTROL TÉCNICO · LÍNEA 3', mx + mw * 0.5, my + 22, 11, '#7ef5ff');
+      // Franjas de iluminación superior y seguridad inferior.
+      for (let lx = r.x1 + 75; lx < r.x2 - 50; lx += 165) {
+        fillRect(lx, r.y1 + 14, 72, 6, '#a5f3fc', 0.85);
+        ellipse(lx + 36, r.y1 + 32, 68, 22, '#38bdf8', 0.14);
+      }
+      fillRect(r.x1, r.y2 - 14, rw, 14, '#facc15', 0.85);
+      for (let sx = r.x1; sx < r.x2; sx += 36) fillRect(sx, r.y2 - 14, 16, 14, '#0f172a', 0.85);
+      return;
+    }
+    const im = image('assets/scenes/rooms/room_boveda_tapatia.webp');
     const sewer = r.theme === 'alcantarilla';
-    fillRect(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1, sewer ? '#1d2b28' : '#2a2a35');
+    fillRect(r.x1 - 40, r.y1 - 40, rw + 80, rh + 80, sewer ? '#16201f' : '#22222e');
+    if (ready(im)) {
+      ctx.drawImage(im, r.x1, r.y1, rw, rh);
+      fillRect(r.x1, r.y1, rw, rh, '#121b20', 0.18);
+      for (let lx = r.x1 + 120; lx < r.x2; lx += 220) {
+        circle(lx, r.y1 + 78, 34, '#ffcf7a', 0.08 + 0.04 * Math.sin(T * 4.5 + lx));
+      }
+      fillRect(r.x1, r.y2 - 18, rw, 18, '#2b6f75', 0.30 + 0.08 * Math.sin(T * 3));
+      return;
+    }
+    fillRect(r.x1, r.y1, rw, rh, sewer ? '#1d2b28' : '#2a2a35');
     for (let by = r.y1 + 6; by < r.y2; by += 22) {
       const row = Math.round((by - r.y1) / 22);
       for (let bx = r.x1 + (row % 2) * 24; bx < r.x2; bx += 48) fillRect(bx + 1, by + 1, 46, 20, sewer ? '#24352f' : '#34333f', 0.7);
     }
     if (sewer) {
       for (let ax = r.x1 + 90; ax < r.x2 - 40; ax += 190) { ellipse(ax, r.y1 + 110, 70, 90, '#101a17', 0.75); }
-      fillRect(r.x1, r.y2 - 26, r.x2 - r.x1, 26, '#2f5d55', 0.45);
+      fillRect(r.x1, r.y2 - 26, rw, 26, '#2f5d55', 0.45);
     } else {
-      fillRect(r.x1, r.y1 + 40, r.x2 - r.x1, 10, '#555f68');
-      fillRect(r.x1 + 140, r.y1, 10, r.y2 - r.y1, '#4b5560', 0.8);
+      fillRect(r.x1, r.y1 + 40, rw, 10, '#555f68');
+      fillRect(r.x1 + 140, r.y1, 10, rh, '#4b5560', 0.8);
       for (let lx = r.x1 + 120; lx < r.x2; lx += 260) { circle(lx, r.y1 + 70, 40, '#ffd38a', 0.08); circle(lx, r.y1 + 64, 6, '#ffe7b0', 0.9); }
     }
   }
@@ -4113,6 +4345,22 @@
           ring(t.x, t.y - 20, r, r, '#4ade80', Math.max(0, t.waveT), 3);
         }
       }
+      // Cascadas escénicas del cañón (V60.22)
+      for (const wf of B.waterfalls || []) {
+        if (wf.scene !== si || !inView(V, wf.x - wf.w, wf.y - wf.h - 20, wf.x + wf.w, wf.y + 18)) continue;
+        const hw = wf.w * 0.5;
+        const wg = ctx.createLinearGradient(wf.x, wf.y - wf.h, wf.x, wf.y);
+        wg.addColorStop(0, wf.crossed ? 'rgba(126,245,158,0.28)' : 'rgba(125,245,255,0.48)');
+        wg.addColorStop(1, wf.crossed ? 'rgba(167,243,208,0.10)' : 'rgba(56,189,248,0.22)');
+        ctx.fillStyle = wg; ctx.fillRect(wf.x - hw, wf.y - wf.h, wf.w, wf.h);
+        for (let s = 0; s < 5; s++) {
+          const sx = wf.x - hw + 8 + s * ((wf.w - 16) / 4);
+          const prog = (T * (1.2 + (s % 2) * 0.4) + wf.phase + s * 0.23) % 1;
+          fillRect(sx - 2, wf.y - wf.h + prog * (wf.h - 18), 4, 18, wf.crossed ? '#bbf7d0' : '#e0faff', 0.65 * (1 - prog * 0.5));
+        }
+        ellipse(wf.x, wf.y - wf.h, hw + 4, 6, wf.crossed ? '#86efac' : '#7ef5ff', 0.55);
+        ellipse(wf.x, wf.y - 2, hw + 10, 9, '#e0faff', 0.32 + 0.12 * Math.sin(T * 5 + wf.phase));
+      }
       // Aura Espíritu de la Barranca
       if (P && P.espirituBarranca) {
         const r = 28 + Math.sin(T * 10) * 4;
@@ -4160,6 +4408,21 @@
         fillRR(spr.x - 12, spr.y - 13 - lift, 24, 6, 3, '#facc15');
         line(spr.x - 6, spr.y - 6, spr.x - 6, spr.y - 12 - lift, '#94a3b8', 1, 2);
         line(spr.x + 6, spr.y - 6, spr.x + 6, spr.y - 12 - lift, '#94a3b8', 1, 2);
+      }
+      // Arcos de energía L3 (V60.22)
+      for (const arc of M.arches || []) {
+        if (arc.scene !== si || !inView(V, arc.x - 42, arc.y - arc.h - 14, arc.x + 42, arc.y + 10)) continue;
+        const col = arc.passed ? '#4ade80' : '#38bdf8';
+        fillRect(arc.x - 28, arc.y - arc.h, 5, arc.h, '#1e293b');
+        fillRect(arc.x + 23, arc.y - arc.h, 5, arc.h, '#1e293b');
+        fillRR(arc.x - 30, arc.y - arc.h - 6, 60, 12, 6, col, 0.85);
+        const pulse = 0.25 + 0.16 * Math.sin(T * 5 + arc.phase);
+        fillRect(arc.x - 23, arc.y - arc.h + 6, 46, arc.h - 6, col, pulse);
+        for (let k = 0; k < 3; k++) {
+          const cy = arc.y - 20 - k * 24 + Math.sin(T * 6 + k + arc.phase) * 3;
+          line(arc.x - 12, cy + 5, arc.x, cy - 4, arc.passed ? '#bbf7d0' : '#fef08a', 0.85, 2.2);
+          line(arc.x, cy - 4, arc.x + 12, cy + 5, arc.passed ? '#bbf7d0' : '#fef08a', 0.85, 2.2);
+        }
       }
       // Aura Tren Exprés L3
       if (P && P.trenExpres) {

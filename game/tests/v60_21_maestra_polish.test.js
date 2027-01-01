@@ -307,7 +307,7 @@ test('V60.21.0: CSS táctil ⚡ SUPER sin romper grid 2×2, botón ↺ RESTAURAR
 
   // HTML: botón #evoReset, eyebrow Edición Maestra, guía y tienda actualizadas
   assert.ok(html.includes('id="evoReset"'), 'HTML incluye #evoReset');
-  assert.ok(html.includes('EDICIÓN MAESTRA · SOFÍA, LUNA Y MORITA'), 'HTML actualiza el eyebrow a Edición Maestra');
+  assert.ok(html.includes('EDICIÓN ÉPICA · SOFÍA, LUNA Y MORITA'), 'HTML actualiza el eyebrow a Edición Maestra');
   assert.ok(html.includes('TORNEO DE JEFES') && html.includes('CENTRO EVOLUTION') && html.includes('PARAFALLS'), 'guía HTML cubre Parafalls, Torneo de Jefes y Centro Evolution');
   assert.ok(html.includes('LT') && html.includes('F / Q'), 'guía HTML documenta F/Q y gatillo LT');
 
@@ -327,8 +327,8 @@ test('V60.21.0: CSS táctil ⚡ SUPER sin romper grid 2×2, botón ↺ RESTAURAR
   assert.ok(main.includes("params.has('bossround')"), 'boot() soporta ?qa=1&bossround=N para QA directo de cualquier ronda');
 
   // Versión y changelog
-  assert.equal(NS.CONFIG.version, '60.21.0');
-  assert.equal(NS.CONFIG.build, 'v60-21-0-edicion-maestra');
-  assert.match(sw, /CACHE_PREFIX \+ '60\.21\.0'/);
+  assert.equal(NS.CONFIG.version, '60.22.0');
+  assert.equal(NS.CONFIG.build, 'v60-22-0-edicion-epica');
+  assert.match(sw, /CACHE_PREFIX \+ '60\.22\.0'/);
   assert.ok(cl.includes('V60.21.0'), 'CHANGELOG_V60.md documenta V60.21.0');
 });

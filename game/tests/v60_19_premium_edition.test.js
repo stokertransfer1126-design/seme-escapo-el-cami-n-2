@@ -98,9 +98,9 @@ test('V60.19.0: CSS Premium (HUD glass, sticky JUGAR en portrait) y versión 60.
   assert.ok(css.includes('#hud #score.hudPop'), 'v60_pro.css incluye animación hudPop');
   assert.ok(css.includes('#hud #life.lowLife'), 'v60_pro.css incluye pulso lowLife');
   assert.ok(css.includes('#menu #start{position:sticky;bottom:'), 'portrait fija el botón JUGAR');
-  assert.equal(NS.CONFIG.version, '60.21.0');
-  assert.match(sw, /CACHE_PREFIX \+ '60\.21\.0'/);
-  for (const [mod, v] of [['css/v60_pro.css', '60.21.0'], ['js/core/config.js', '60.21.0'], ['js/core/world.js', '60.19.0'], ['js/app/render.js', '60.21.0'], ['js/app/chase_render.js', '60.21.0'], ['js/app/motocross_render.js', '60.21.0'], ['js/app/audio.js', '60.20.0'], ['js/app/ui.js', '60.21.0']]) {
+  assert.equal(NS.CONFIG.version, '60.22.0');
+  assert.match(sw, /CACHE_PREFIX \+ '60\.22\.0'/);
+  for (const [mod, v] of [['css/v60_pro.css', '60.21.0'], ['js/core/config.js', '60.22.0'], ['js/core/world.js', '60.22.0'], ['js/app/render.js', '60.22.0'], ['js/app/chase_render.js', '60.21.0'], ['js/app/motocross_render.js', '60.22.0'], ['js/app/audio.js', '60.22.0'], ['js/app/ui.js', '60.22.0']]) {
     assert.ok(html.includes(mod + '?v=' + v), 'HTML v=' + v + ': ' + mod);
     assert.ok(sw.includes(mod + '?v=' + v), 'SW v=' + v + ': ' + mod);
   }

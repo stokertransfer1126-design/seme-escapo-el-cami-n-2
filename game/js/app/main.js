@@ -389,6 +389,8 @@
         case 'chapter': ui.chapter(e.index, { title: e.track.title, line: e.track.subtitle, driver: 'Rampea las montañas de tierra y cae alineada para multiplicar tu combo.' }, e.total, true); break;
         case 'sfx': audio.sfx(e.name); break;
         case 'boost': audio.vibrate && audio.vibrate(20); break;
+        case 'hoop': audio.vibrate && audio.vibrate([22, 18, 28]); break;
+        case 'crate': audio.vibrate && audio.vibrate(18); break;
         case 'crash': ui.hurtFlash(); audio.vibrate && audio.vibrate(45); break;
         case 'checkpoint': if (!cross.practice) { NS.Motocross.applyCheckpoint(G.save, cross.trackIndex); saveNow(); } break;
         case 'gameover':
@@ -745,7 +747,20 @@
         case 'doorEnter': audio.sfx('door'); break;
         case 'secretFound': audio.sfx('item'); audio.vibrate && audio.vibrate([30, 40, 30]); break;   // V58.7
         case 'secretNear': audio.sfx('drip'); break;   // V58.7: un goteo apenas audible junto a la grieta
-        case 'doorSwap': if (interp) interp.reset(); audio.setTramo(G.tramo, !!e.room, sceneTheme(G.tramo)); break;
+        case 'doorSwap': {
+          if (interp) interp.reset();
+          audio.setTramo(G.tramo, !!e.room, sceneTheme(G.tramo));
+          if (e.room && !e.room.secret && !e.room.schoolArt && e.room.theme !== 'gruta') {
+            const sub = ['assets/scenes/underwater/v59/canal_inundado_redisenio.webp', 'assets/scenes/underwater/v59/bosque_algas.webp', 'assets/scenes/underwater/v59/fosa_azul.webp'];
+            const roomSrc = e.room.sceneTheme === 'submarino' ? sub[Math.abs(e.room.index | 0) % 3]
+              : e.room.sceneTheme === 'espacial' ? 'assets/scenes/rooms/room_boveda_lunar.webp'
+              : e.room.sceneBg === 'barranca' ? 'assets/cinematica/llegadas/gruta_cascada.webp'
+              : e.room.sceneBg === 'metro' ? null
+              : 'assets/scenes/rooms/room_boveda_tapatia.webp';
+            if (roomSrc) R.preload([roomSrc], 1).catch(() => {});
+          }
+          break;
+        }
         case 'checkpoint': audio.sfx('checkpoint'); audio.sfx(((e.cp?.scene ?? G.tramo) % 2) ? 'morita' : 'luna'); break;
         case 'companionWarning':
           audio.sfx(e.cat === 'morita' ? 'moritaAlert' : 'lunaAlert');
@@ -816,7 +831,7 @@
         case 'contractFail': audio.stop(); audio.sfx('lose'); break;
         case 'windWarn': audio.sfx('alert'); break;
         case 'busSeen': {
-          const goals = { submarino: 'LA ESCOTILLA ESTÁ CERCA', espacial: 'EL MÓDULO ESPERA EN LA BASE', parafalls: 'EL PORTAL ESTÁ EN LA REPISA CIRCULAR' };
+          const goals = { submarino: 'LA ESCOTILLA ESTÁ CERCA', espacial: 'EL MÓDULO ESPERA EN LA BASE', parafalls: 'EL PORTAL ESTÁ EN LA REPISA CIRCULAR', huentitan: '¡LA CABINA DEL TELEFÉRICO TE ESPERA!', metro_l3: '¡EL TREN EXPRÉS L3 ESTÁ EN EL ANDÉN!' };
           ui.toast(goals[G.missionId] || ST.MESSAGES.busWaiting, 3, 3.2);
           if (G.mission < 2) audio.sfx('honk');
           break;
@@ -1108,6 +1123,46 @@
       if (params.get('mirror') === '1') setEvolution('mirror', true);
       startBossRush(Number(params.get('bossround')) || 0);
       if (params.get('super') === '1' && bossRush && bossRush.P) bossRush.P.superMeter = 100;
+    } else if (QA && params.has('mission')) {
+      titleOn = false;
+      const mRaw = params.get('mission');
+      const mArg = (mRaw === 'calzada' || mRaw === 'motocross' || mRaw === 'huentitan' || mRaw === 'metro_l3' || mRaw === 'bossrush') ? mRaw : (Number(mRaw) || 0);
+      const tIdx = Number(params.get('tramo')) || 0;
+      opt.freeSelect = true;
+      startRun(mArg, tIdx, true);
+      if (params.get('finale') === '1' && G.world && G.world.bus) {
+        ui.clearOverlays();
+        const fx = G.world.bus.doorX1 - 80, fy = G.world.bounds.streetY;
+        Object.assign(G.P, NS.Physics.createPlayer(fx, fy), { ground: G.world.street, invuln: 10, region: 'main' });
+        G.tramo = Math.max(0, G.world.scenes.length - 1);
+        G.room = null; G.region = 'main';
+        G.updateCamera(0, true);
+      } else if (params.get('secret') === 'aula' && G.world) {
+        ui.clearOverlays();
+        const sr = G.world.rooms.find((r) => r.secret === 'aula_escolar');
+        if (sr && sr.entry && sr.entry.to) {
+          const floor = G.world.platforms.find((p) => p.region === sr.id && Math.abs(p.y - sr.y2) < 1) || null;
+          G.room = sr; G.region = sr.id;
+          Object.assign(G.P, NS.Physics.createPlayer(sr.entry.to.x, floor ? floor.y : sr.entry.to.y), { ground: floor, invuln: 10, region: sr.id });
+          G.updateCamera(0, true);
+        }
+      } else if (params.get('room') === '1' && G.world) {
+        ui.clearOverlays();
+        const rm = G.world.rooms.find((r) => !r.secret && r.scene === tIdx);
+        if (rm && rm.entry && rm.entry.to) {
+          const sub = ['assets/scenes/underwater/v59/canal_inundado_redisenio.webp', 'assets/scenes/underwater/v59/bosque_algas.webp', 'assets/scenes/underwater/v59/fosa_azul.webp'];
+          const roomSrc = rm.sceneTheme === 'submarino' ? sub[Math.abs(rm.index | 0) % 3]
+            : rm.sceneTheme === 'espacial' ? 'assets/scenes/rooms/room_boveda_lunar.webp'
+            : rm.sceneBg === 'barranca' ? 'assets/cinematica/llegadas/gruta_cascada.webp'
+            : rm.sceneBg === 'metro' ? null
+            : 'assets/scenes/rooms/room_boveda_tapatia.webp';
+          if (roomSrc) await R.preload([roomSrc], 1).catch(() => {});
+          const pl = G.world.platforms.find((p) => p.region === rm.id && rm.entry.to.x >= p.x1 && rm.entry.to.x <= p.x2 && Math.abs(p.y - rm.entry.to.y) < 12) || null;
+          G.room = rm; G.region = rm.id;
+          Object.assign(G.P, NS.Physics.createPlayer(rm.entry.to.x, pl ? pl.y : rm.entry.to.y), { ground: pl, invuln: 10, region: rm.id });
+          G.updateCamera(0, true);
+        }
+      }
     }
     prepareOffline();
     if (!res) ui.toast('Algunos gráficos terminarán de cargar durante la partida.', 2, 3);

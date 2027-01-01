@@ -61,6 +61,7 @@
       subtitle: 'Tarde dorada en las lomas · montañas suaves para rampear y aprender combos',
       length: 7200,
       sky: 'afternoon',
+      backdrop: 'assets/motocross/pista_cross.webp',
       parScore: 4200,
       parTime: 26,
       features: [
@@ -88,6 +89,7 @@
       subtitle: 'Atardecer en el cañón · rampas dobles, zanjas profundas y grandes vuelos',
       length: 8800,
       sky: 'sunset',
+      backdrop: 'assets/motocross/pista_canon_roca.webp',
       parScore: 6200,
       parTime: 32,
       features: [
@@ -118,6 +120,7 @@
       subtitle: 'Parque nocturno iluminado · montañas gigantes para dobles giros y récords',
       length: 10200,
       sky: 'twilight',
+      backdrop: 'assets/motocross/pista_volcan_nocturno.webp',
       parScore: 8600,
       parTime: 38,
       features: [
@@ -261,10 +264,30 @@
     }
     pickups.sort((a, b) => a.x - b.x);
 
+    // V60.22: Aros de fuego aéreos sobre rampas/megas/mesetas y cajas acrobáticas destruibles en tramos despejados.
+    const hoops = [];
+    let hid = 0;
+    for (const f of spec.features) {
+      if (f.kind !== 'ramp' && f.kind !== 'mega' && f.kind !== 'tabletop') continue;
+      if (hoops.length >= 5) break;
+      const hx = Math.round(f.kind === 'tabletop' ? f.x : f.x + (f.peak ? (f.peak - 0.5) * f.w : 0) + 65);
+      const base = Math.max(0, groundY(hx));
+      const lift = f.kind === 'mega' ? 168 : f.kind === 'ramp' ? 132 : 112;
+      hoops.push({ id: 'hp' + (++hid), x: hx, y: Math.round(base + lift), r: 58, passed: false });
+    }
+    const crates = [];
+    let cid = 0;
+    const isNearHazard = (x) => gaps.some((g) => x > g.x1 - 70 && x < g.x2 + 70) || mud.some((m) => x > m.x1 - 40 && x < m.x2 + 40);
+    for (let k = 0; k < 4; k++) {
+      const cx = Math.round(spec.length * (0.16 + k * 0.22));
+      if (!isNearHazard(cx)) crates.push({ id: 'cr' + (++cid), x: cx, y: Math.round(Math.max(0, groundY(cx))), smashed: false });
+    }
+
     return {
       index: idx, id: spec.id, title: spec.title, subtitle: spec.subtitle,
-      length: spec.length, sky: spec.sky, parScore: spec.parScore, parTime: spec.parTime,
-      features: spec.features, gaps, mud, boostPads, checkpoints, pickups,
+      length: spec.length, sky: spec.sky, backdrop: spec.backdrop || 'assets/motocross/pista_cross.webp',
+      parScore: spec.parScore, parTime: spec.parTime,
+      features: spec.features, gaps, mud, boostPads, checkpoints, pickups, hoops, crates,
       groundY, slopeAt, slopeAngle, gapAt
     };
   }
@@ -355,7 +378,7 @@
       S.cam.x = 0; S.cam.y = S.P.y;
       S.stats = {
         track: S.trackIndex, trackId: S.track.id, score: 0, gems: 0,
-        tricks: 0, flips: 0, perfects: 0, bestCombo: 0, crashes: 0,
+        tricks: 0, flips: 0, perfects: 0, bestCombo: 0, crashes: 0, hoops: 0, crates: 0,
         wheelieTime: 0, airTime: 0, maxHeight: 0, t: 0,
         difficulty: S.difficulty, practice: S.practice
       };
@@ -810,6 +833,39 @@
             sparkBurst(pk.x, pk.y, 8, '#ffba52');
             emit('sfx', { name: 'power' });
           }
+        }
+      }
+
+      // V60.22: Aros de fuego aéreos (nitro, turbo, puntos y fuegos artificiales)
+      for (const hp of TR.hoops || []) {
+        if (hp.passed) continue;
+        if (Math.hypot(hp.x - P.x, hp.y - (P.y + 30)) <= (hp.r || 58)) {
+          hp.passed = true;
+          S.stats.hoops = (S.stats.hoops | 0) + 1;
+          S.stats.score += 350;
+          P.nitro = Math.min(TUNE.nitroMax, P.nitro + 28);
+          P.boostT = Math.max(P.boostT, 0.65);
+          sparkBurst(hp.x, hp.y, 16, '#ff9d3b');
+          sparkBurst(hp.x, hp.y + 42, 10, '#ffe86b');
+          pushCallout('🔥 ¡ARO DE FUEGO! +350', '#ffbe4f', true);
+          emit('hoop', { id: hp.id, x: hp.x, y: hp.y });
+          emit('sfx', { name: 'power' });
+        }
+      }
+
+      // V60.22: Cajas acrobáticas destruibles (nunca frenan ni tumban la moto)
+      for (const cr of TR.crates || []) {
+        if (cr.smashed) continue;
+        if (Math.abs(cr.x - P.x) < 42 && Math.abs(cr.y - P.y) < 58) {
+          cr.smashed = true;
+          S.stats.crates = (S.stats.crates | 0) + 1;
+          S.stats.gems += 2;
+          S.stats.score += 180;
+          P.nitro = Math.min(TUNE.nitroMax, P.nitro + 15);
+          sparkBurst(cr.x, cr.y + 18, 12, '#ffd85e');
+          pushCallout('📦 ¡CAJA! +2 ◆ +180', '#ffd85e', false);
+          emit('crate', { id: cr.id, x: cr.x, y: cr.y });
+          emit('sfx', { name: 'blockBreak' });
         }
       }
 

@@ -25,10 +25,15 @@
     ],
     ride: [1, 2, 3, 4], fast: [7, 5], boost: [8, 9], wheelie: [13, 14], air: 6, hurt: 19, crash: 20
   });
-  const BACKDROP = 'assets/motocross/pista_cross.webp';
+  const BACKDROPS = Object.freeze([
+    'assets/motocross/pista_cross.webp',
+    'assets/motocross/pista_canon_roca.webp',
+    'assets/motocross/pista_volcan_nocturno.webp'
+  ]);
+  const BACKDROP = BACKDROPS[0];
   const LUNA = 'assets/companions/luna.png';
   const MORITA = 'assets/companions/morita.png';
-  const urls = () => [BACKDROP, MOTO_CROSS.src, SOFIA_MOTO.src, LUNA, MORITA];
+  const urls = () => [...BACKDROPS, MOTO_CROSS.src, SOFIA_MOTO.src, LUNA, MORITA];
 
   const PALETTES = {
     afternoon: {
@@ -50,7 +55,7 @@
       sun: '#ffe8b6', sunGlow: 'rgba(180,155,255,0.3)',
       farHill: '#1d2244', midHill: '#2d2846', nearHill: '#4b3332',
       dirtTop: '#d48752', dirtMid: '#854022', dirtDeep: '#36190f', dirtEdge: '#f8be86',
-      tint: 'rgba(26,34,78,0.34)', floodlights: true
+      tint: 'rgba(26,34,78,0.24)', floodlights: true
     }
   };
 
@@ -93,18 +98,19 @@
     g.addColorStop(0.72, pal.sky[2]); g.addColorStop(1, pal.sky[3]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-    // Panorama pintado de terracería con mosaico espejo alternado (sin costuras verticales ni hueco superior).
-    const bg = getImg(BACKDROP);
+    // Panorama pintado único por pista con mosaico espejo alternado (sin costuras verticales ni hueco superior).
+    const bgSrc = (S.track && S.track.backdrop) || BACKDROPS[S.trackIndex | 0] || BACKDROP;
+    const bg = getImg(bgSrc);
     const hasBg = imgOk(bg);
     if (hasBg) {
-      const drawH = H * 1.08;
+      const drawH = H * 1.14;
       const drawW = drawH * (bg.naturalWidth / bg.naturalHeight);
       const rawScroll = S.cam.x * 0.14;
       const startTile = Math.floor(rawScroll / drawW);
       const startX = -((rawScroll % drawW + drawW) % drawW);
-      const yShift = Math.max(-H * 0.06, Math.min(H * 0.02, -S.cam.y * 0.04));
+      const yShift = Math.max(-H * 0.08, Math.min(H * 0.02, -S.cam.y * 0.04));
       ctx.save();
-      ctx.globalAlpha = pal.floodlights ? 0.62 : 0.88;
+      ctx.globalAlpha = pal.floodlights ? 0.78 : 0.90;
       for (let i = 0, x = startX; x < W + drawW; i++, x += drawW) {
         const mirror = (((startTile + i) % 2) + 2) % 2 === 1;
         if (mirror) {
@@ -115,6 +121,13 @@
           ctx.restore();
         } else {
           ctx.drawImage(bg, x - 0.5, yShift, drawW + 1.5, drawH);
+        }
+        // Bruma sutil en la unión de mosaicos para suavizar el reflejo.
+        if (x > 0 && x < W) {
+          const sm = ctx.createLinearGradient(x - 42, 0, x + 42, 0);
+          const mc = pal.floodlights ? 'rgba(20,18,42,' : 'rgba(65,38,24,';
+          sm.addColorStop(0, mc + '0)'); sm.addColorStop(0.5, mc + '0.28)'); sm.addColorStop(1, mc + '0)');
+          ctx.fillStyle = sm; ctx.fillRect(x - 42, 0, 84, H);
         }
       }
       ctx.fillStyle = pal.tint; ctx.fillRect(0, 0, W, H);
@@ -128,14 +141,27 @@
       ctx.fillStyle = pal.sun; ctx.beginPath(); ctx.arc(sx, sy, Math.min(W, H) * 0.06, 0, TAU); ctx.fill();
     }
 
-    // Estrellas en Pista 3 (Volcán del Freestyle).
+    // Estrellas, resplandor volcánico y brasas ascendentes en Pista 3 (Volcán del Freestyle).
     if (pal.floodlights) {
+      const vg = ctx.createRadialGradient(W * 0.52, H * 0.56, 12, W * 0.52, H * 0.56, Math.max(W, H) * 0.42);
+      vg.addColorStop(0, 'rgba(255,112,38,' + (0.20 + 0.06 * Math.sin(T * 2.4)).toFixed(3) + ')');
+      vg.addColorStop(0.5, 'rgba(215,52,26,0.09)');
+      vg.addColorStop(1, 'rgba(215,52,26,0)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = 'rgba(255,250,230,0.75)';
       for (let i = 0; i < 34; i++) {
         const sx = (hash(i * 3.1) * W), sy = hash(i * 7.3) * H * 0.34;
         const tw = 0.5 + 0.5 * Math.sin(T * 2.5 + i);
         ctx.globalAlpha = 0.35 + 0.55 * tw;
         ctx.fillRect(sx, sy, 2, 2);
+      }
+      // Brasas volcánicas flotando
+      for (let i = 0; i < 22; i++) {
+        const ex = (hash(i * 11.7) * W + Math.sin(T * 1.4 + i) * 18 + W) % W;
+        const ey = H - ((T * (28 + (i % 5) * 10) + i * 57) % (H * 0.9));
+        ctx.globalAlpha = 0.35 + 0.4 * Math.sin(T * 5 + i);
+        ctx.fillStyle = i % 2 === 0 ? '#ff9d3b' : '#ffe066';
+        ctx.beginPath(); ctx.arc(ex, ey, 1.5 + (i % 2) * 0.9, 0, TAU); ctx.fill();
       }
       ctx.globalAlpha = 1;
     }
@@ -633,6 +659,77 @@
     ctx.textAlign = 'left';
   }
 
+  function drawHoopsAndCrates(S, TR, sx, sy, k, viewX1, viewX2, T) {
+    // Cajas acrobáticas de madera dorada sobre la pista
+    for (const cr of TR.crates || []) {
+      if (cr.smashed || cr.x < viewX1 - 40 || cr.x > viewX2 + 40) continue;
+      const x = sx(cr.x), y = sy(TR.groundY(cr.x));
+      const sz = 28 * k;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(TR.slopeAngle(cr.x));
+      rr(-sz / 2, -sz, sz, sz, 4 * k, '#b56c2e', '#ffe08a', 1.8);
+      ctx.strokeStyle = '#633512'; ctx.lineWidth = Math.max(1.2, 2 * k);
+      ctx.beginPath();
+      ctx.moveTo(-sz * 0.42, -sz * 0.92); ctx.lineTo(sz * 0.42, -sz * 0.08);
+      ctx.moveTo(sz * 0.42, -sz * 0.92); ctx.lineTo(-sz * 0.42, -sz * 0.08);
+      ctx.stroke();
+      ctx.fillStyle = '#ffe994'; ctx.font = '900 ' + Math.max(8, Math.round(11 * k)) + 'px system-ui,sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText('◆', 0, -sz * 0.36);
+      ctx.restore();
+    }
+    // Aros de fuego aéreos (perspectiva ovalada en 2.5D con lenguas de fuego animadas)
+    for (const hp of TR.hoops || []) {
+      if (hp.x < viewX1 - 90 || hp.x > viewX2 + 90) continue;
+      const x = sx(hp.x), y = sy(hp.y);
+      const rx = 24 * k, ry = 54 * k;
+      ctx.save();
+      ctx.translate(x, y);
+      if (hp.passed) {
+        ctx.strokeStyle = 'rgba(130,255,165,0.55)'; ctx.lineWidth = 4 * k;
+        ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.stroke();
+      } else {
+        const pulse = 0.85 + 0.15 * Math.sin(T * 10 + hp.x * 0.02);
+        const hg = ctx.createRadialGradient(0, 0, ry * 0.3, 0, 0, ry * 1.45);
+        hg.addColorStop(0, 'rgba(255,190,65,0.16)');
+        hg.addColorStop(0.7, 'rgba(255,105,30,0.22)');
+        hg.addColorStop(1, 'rgba(255,70,20,0)');
+        ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, 0, ry * 1.45, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#ff6a1a'; ctx.lineWidth = 7 * k;
+        ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = '#ffe56b'; ctx.lineWidth = 3 * k;
+        ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.stroke();
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * TAU + T * 3.2;
+          const fx = Math.cos(a) * rx, fy = Math.sin(a) * ry;
+          const fl = (9 + 6 * Math.sin(T * 18 + i * 1.7)) * k * pulse;
+          ctx.fillStyle = i % 2 === 0 ? '#ff7a1a' : '#fff08a';
+          ctx.beginPath(); ctx.arc(fx, fy - fl * 0.35, 3.8 * k, 0, TAU); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawFireworks(S, TR, sx, sy, k, T) {
+    const P = S.P;
+    if (!(P.lastLand === 'perfect' && P.lastLandT > 0.25)) return;
+    const prog = 1 - (P.lastLandT / 1.25);
+    const alpha = Math.max(0, 1 - prog);
+    const baseY = sy(P.y + 185);
+    [-110, 0, 110].forEach((ox, idx) => {
+      const cx = sx(P.x + ox), cy = baseY - (idx === 1 ? 45 : 10) * k;
+      const rad = (24 + prog * 68) * k;
+      const col = idx === 0 ? '#ffe066' : idx === 1 ? '#7ef5ff' : '#ff8c6b';
+      ctx.save(); ctx.globalAlpha = alpha * 0.85; ctx.fillStyle = col;
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * TAU + idx * 0.4;
+        ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, 3.2 * k, 0, TAU); ctx.fill();
+      }
+      ctx.restore();
+    });
+  }
+
   let curEvo = null;
   function draw(S, T, evoCfg) {
     if (!ctx || !canvas || !S || !S.track || !S.P) return;
@@ -665,8 +762,10 @@
     drawTrackDecor(S, TR, pal, sx, sy, k, viewX1, viewX2, T);
     drawTerrain(S, TR, pal, W, H, sx, sy, k, viewX1, viewX2, T);
     drawPickups(S, TR, sx, sy, k, viewX1, viewX2, T);
+    drawHoopsAndCrates(S, TR, sx, sy, k, viewX1, viewX2, T);
     drawFx(S, sx, sy, k);
     drawBike(S, TR, sx, sy, k, T);
+    drawFireworks(S, TR, sx, sy, k, T);
 
     // V60.19 / V60.21 · Líneas de velocidad en nitro/vuelo rápido (con color de Aura Evolution), viñeta y pulso de vida baja.
     if ((P.boostT > 0 || P.vx > 520) && P.crashT <= 0 && shakeMul > 0) {

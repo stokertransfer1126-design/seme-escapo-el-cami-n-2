@@ -168,7 +168,7 @@
         continue;
       }
       if (h.type === 'metroTrain') {
-        if (!W.scenes || !W.scenes[h.scene] || W.scenes[h.scene].id !== 'metro') continue;
+        if (!W.scenes || !W.scenes[h.scene] || !/^metro(?:_|$)/.test(W.scenes[h.scene].id || '')) continue;
         updateMetroTrain(h, P, dt, ctx, ev, hb);
         continue;
       }

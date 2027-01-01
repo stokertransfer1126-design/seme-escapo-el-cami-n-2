@@ -414,7 +414,7 @@
       if (target) { target.kind = 'floor'; target.drop = false; reserve(target, targetPoint.x - 36, targetPoint.x + 36); }
 
       const rx = C.world.roomOriginX + i * C.world.roomSpacing, ry = Math.round(sc.startY + sc.drawH * 0.5 - RH / 2);
-      const room = { id: scope + ':zona', index: i, scene: i, theme: sc.roomTheme, x1: rx, y1: ry, x2: rx + RW, y2: ry + RH, visited: false };
+      const room = { id: scope + ':zona', index: i, scene: i, theme: sc.roomTheme, sceneTheme: sc.theme, sceneBg: sc.bg || null, sceneId: sc.id || null, x1: rx, y1: ry, x2: rx + RW, y2: ry + RH, visited: false };
       W.rooms.push(room);
       const reg = room.id;
       addSolid({ scope, kind: 'roomwall', x1: rx - 60, y1: ry + RH, x2: rx + RW + 60, y2: ry + RH + 60, region: reg, scene: i, theme: sc.roomTheme });
@@ -537,13 +537,15 @@
         });
       } else {
         const pl = sc.startPlatform, x = pl.x1 + 30;
-        W.signs.push({ id: scope + ':letrero:historia', x, y: pl.y, text: ST.SIGNS.story[sc.storyIndex ?? i], scene: i, region: 'main', seenT: -99 });
+        const storyTxt = (sc.storyIndex >= 0 ? ST.SIGNS.story[sc.storyIndex] : null) || (sc.def.label + ' · ¡SIGUE BAJANDO HACIA LA META!');
+        W.signs.push({ id: scope + ':letrero:historia', x, y: pl.y, text: storyTxt, scene: i, region: 'main', seenT: -99 });
       }
       const mp = W.midpoints.find((q) => q.scene === i);
       if (mp && ST.SIGNS.mid) {
         const sx = U.clamp(mp.x + (mp.x < (mp.plat.x1 + mp.plat.x2) / 2 ? 46 : -46), mp.plat.x1 + 12, mp.plat.x2 - 12);
+        const midIdx = (((sc.storyIndex >= 0 ? sc.storyIndex : i) % ST.SIGNS.mid.length) + ST.SIGNS.mid.length) % ST.SIGNS.mid.length;
         reserve(mp.plat, sx - 16, sx + 16);
-        W.signs.push({ id: scope + ':letrero:media', x: sx, y: mp.y, text: ST.SIGNS.mid[(sc.storyIndex ?? i) % ST.SIGNS.mid.length], scene: i, region: 'main', seenT: -99 });
+        W.signs.push({ id: scope + ':letrero:media', x: sx, y: mp.y, text: ST.SIGNS.mid[midIdx], scene: i, region: 'main', seenT: -99 });
       }
 
       // Enemigos del panel pintado.
@@ -608,7 +610,7 @@
           OB.addAsteroid(W, { scope, plat: pl, dir: k % 2 ? -1 : 1, wait: 0.6 + (k % 3) * 0.5, seed: k + 1, scene: i });
         }
       }
-      if (sc.id === 'metro') {
+      if (sc.id === 'metro' || /^metro_/.test(sc.id || '')) {
         const X = (sx) => sc.x0 + sx * sc.scale, Y = (sy) => sc.startY + sy * sc.scale;
         for (const [trainIndex, q] of (sc.map.trainCrossings || []).entries()) {
           const shelters = (q.shelters || []).map((s, shelterIndex) => ({
@@ -650,6 +652,8 @@
     function placeFoe(kind, cands, rng, walkersOn, sc, scope, diff) {
       const T = EN.TYPES[kind];
       if (!T) return null;
+      const skin = sc.def && sc.def.foeSkins && sc.def.foeSkins[kind];
+      const look = skin ? { skin } : {};
       if (AQUA_KINDS.has(kind) && sc.swimLanes && sc.swimLanes.length) {
         // V58.2 · Mar abierto: cada pez, tiburón o pulpo patrulla su propio carril de nado (trazado libre de roca).
         const z = W.waters.find((q) => q.scene === sc.index && q.sea && q.deep);
@@ -660,7 +664,7 @@
         if (!order.length) return null;
         const li = order[Math.floor(rng() * order.length)], L = sc.swimLanes[li];
         const x = L.x1 + (L.x2 - L.x1) * (0.25 + 0.5 * rng());
-        const f = EN.create(kind, { x, y: L.y, waterZone: z, lane: { x1: L.x1, x2: L.x2 }, scene: sc.index, diff, rng });
+        const f = EN.create(kind, Object.assign({ x, y: L.y, waterZone: z, lane: { x1: L.x1, x2: L.x2 }, scene: sc.index, diff, rng }, look));
         f.swimLane = li;
         return f;
       }
@@ -676,9 +680,9 @@
         const FX = [0.32, 0.68, 0.14, 0.86, 0.5, 0.25], FY = [0.34, 0.67, 0.5, 0.8, 0.25, 0.58];
         const x = z.x1 + (z.x2 - z.x1) * FX[slot.count % FX.length];
         const y = z.y + Math.max(28, (z.y2 - z.y) * FY[slot.count % FY.length]);
-        return EN.create(kind, { x, y, waterZone: z,
+        return EN.create(kind, Object.assign({ x, y, waterZone: z,
           lane: { x1: z.x1 + 21, x2: z.x2 - 21 },
-          scene: sc.index, diff, rng });
+          scene: sc.index, diff, rng }, look));
       }
       if (!cands.length) return null;
       for (let tries = 0; tries < 12; tries++) {
@@ -692,17 +696,17 @@
             pl.occupied.push([a, b]);
             walkersOn.add(pl);
             pl.hasWalker = true;
-            return EN.create(kind, { scope, x: end, y: pl.y, plat: pl, scene: sc.index, diff, rng });
+            return EN.create(kind, Object.assign({ scope, x: end, y: pl.y, plat: pl, scene: sc.index, diff, rng }, look));
           }
           walkersOn.add(pl);
           pl.hasWalker = true;
           const x = pl.x1 + pl.w * (0.3 + 0.4 * rng());
-          return EN.create(kind, { scope, x, y: pl.y, plat: pl, scene: sc.index, diff, rng });
+          return EN.create(kind, Object.assign({ scope, x, y: pl.y, plat: pl, scene: sc.index, diff, rng }, look));
         }
         if (kind === 'bat') {
           // Duerme colgado bajo una cornisa: necesita espacio libre debajo.
           const x = pl.x1 + pl.w * (0.25 + 0.5 * rng());
-          return EN.create(kind, { scope, x, y: pl.y + (pl.h || 10) + 12, scene: sc.index, diff, rng });
+          return EN.create(kind, Object.assign({ scope, x, y: pl.y + (pl.h || 10) + 12, scene: sc.index, diff, rng }, look));
         }
         if (kind === 'pigeon' || kind === 'drone') {
           let x = (pl.x1 + pl.x2) / 2;
@@ -717,7 +721,7 @@
             else { lane.x2 = cp.x - margin; lane.x1 = Math.max(lo, lane.x2 - span); }
             x = (lane.x1 + lane.x2) / 2;
           }
-          return EN.create(kind, { scope, x, y, lane, scene: sc.index, diff, rng });
+          return EN.create(kind, Object.assign({ scope, x, y, lane, scene: sc.index, diff, rng }, look));
         }
       }
       return null;
@@ -870,6 +874,11 @@
     W.signs.push({ id: 'mundo:letrero:terminal', x: busX1 - 60, y: streetY, text: ST.MESSAGES.busWaiting, scene: W.scenes.length - 1, region: 'main', seenT: -99, busStop: true });
     // V58.8.38: en la Luna la meta es el módulo de regreso (así se dibuja): no hay camión ni parada «RUTA 6».
     if (seq.length === 1 && seq[0].theme === 'espacial') Object.assign(W.signs[W.signs.length - 1], { text: 'EL MÓDULO DE REGRESO TE LLEVA DE VUELTA A LA TIERRA', busStop: false });
+    // V60.22: finales épicos propios para Barranca de Huentitán (Teleférico) y Metro Línea 3 (Tren Expreso L3).
+    W.huentitanFinale = seq.length > 0 && seq.every((d) => /^huentitan_/.test(d.id || ''));
+    W.metroFinale = seq.length > 0 && seq.every((d) => /^metro_/.test(d.id || ''));
+    if (W.huentitanFinale) Object.assign(W.signs[W.signs.length - 1], { text: '¡ABORDA LA CABINA DEL TELEFÉRICO DE HUENTITÁN!', busStop: false });
+    if (W.metroFinale) Object.assign(W.signs[W.signs.length - 1], { text: '¡ABORDA EL TREN EXPRÉS DE LA LÍNEA 3!', busStop: false });
 
     if (seq.every(d => d.room === 'gruta')) {
       const last = W.scenes[W.scenes.length - 1], plat = last.exitPlatform;
