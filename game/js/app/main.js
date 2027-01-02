@@ -43,7 +43,18 @@
     ctlSize: ['chico', 'normal', 'grande'], textSize: ['normal', 'grande'], lefty: [false, true], landingRing: [true, false],
     catsHelp: [true, false], relaxed: [false, true], freeSelect: [false, true], cinematics: [true, false], fps: [false, true],
     ninaLook: ['original', 'rosa'],   // V58.6: ropa de calle (Guadalajara y la isla); el uniforme, el buzo y el astronauta van por nivel
-    misiones: ['obligatorias', 'opcionales']   // V58.8.24: contratos de tramo (js/core/contracts.js)
+    misiones: ['obligatorias', 'opcionales'],   // V58.8.24: contratos de tramo (js/core/contracts.js)
+    graphics: ['ultra', 'alta', 'rendimiento'],
+    camMode: ['dinamica', 'clasica'],
+    weatherFx: ['vivo', 'suave', 'apagado'],
+    hudGuide: ['completo', 'minimal', 'pro'],
+    gdlRoute: ['clasica', 'epica']
+  };
+  const OPTION_PRESETS = {
+    cine: { label: '🎬 CINE', vals: { graphics: 'ultra', weatherFx: 'vivo', camMode: 'dinamica', hudGuide: 'minimal', shake: 'normal' } },
+    arcade: { label: '⚡ ARCADE PRO', vals: { graphics: 'alta', weatherFx: 'suave', camMode: 'dinamica', hudGuide: 'pro', shake: 'suave', fps: true } },
+    accesible: { label: '💚 ACCESIBLE', vals: { graphics: 'alta', weatherFx: 'suave', camMode: 'clasica', hudGuide: 'completo', relaxed: true, textSize: 'grande', ctlSize: 'grande', landingRing: true, catsHelp: true } },
+    rendimiento: { label: '🔋 FLUIDO', vals: { graphics: 'rendimiento', weatherFx: 'apagado', camMode: 'clasica', hudGuide: 'completo', shake: 'no' } }
   };
   const readOpt = (k, def) => {
     const raw = store.get('camion-opt-' + k, null);
@@ -62,7 +73,12 @@
     catsHelp: readOpt('catsHelp', true), relaxed: readOpt('relaxed', false), freeSelect: readOpt('freeSelect', false),
     cinematics: readOpt('cinematics', true), fps: readOpt('fps', false),
     ninaLook: readOpt('ninaLook', 'original'),
-    misiones: readOpt('misiones', 'obligatorias')
+    misiones: readOpt('misiones', 'obligatorias'),
+    graphics: readOpt('graphics', 'alta'),
+    camMode: readOpt('camMode', 'dinamica'),
+    weatherFx: readOpt('weatherFx', 'vivo'),
+    hudGuide: readOpt('hudGuide', 'completo'),
+    gdlRoute: readOpt('gdlRoute', 'clasica')
   };
   const contractMode = () => (opt.misiones === 'opcionales' ? 'opcional' : true);
   if (!C.difficulty[opt.difficulty]) opt.difficulty = 'normal';
@@ -126,6 +142,7 @@
     menu: () => toMenu(),
     togglePause: () => togglePause(),
     option: (k) => setOption(k),
+    preset: (id) => applyPreset(id),
     resetProgress: () => resetProgress(),
     story: () => playStory(),
     cine: () => openCine(),
@@ -457,10 +474,12 @@
   /** Aplica las opciones a cada módulo (se llama al arrancar y tras cada cambio). */
   function applyOptions() {
     G.assist.catsHelp = opt.catsHelp; G.assist.relaxed = opt.relaxed; G.assist.contracts = contractMode();
-    R.setOptions({ shake: { normal: 1, suave: 0.45, no: 0 }[opt.shake], landingRing: opt.landingRing, ninaLook: opt.ninaLook });
-    if (CR) CR.setOptions({ shake: { normal: 1, suave: 0.45, no: 0 }[opt.shake] });
-    if (MXR) MXR.setOptions({ shake: { normal: 1, suave: 0.45, no: 0 }[opt.shake] });
-    if (BRR) BRR.setOptions({ shake: { normal: 1, suave: 0.45, no: 0 }[opt.shake] });
+    G.camMode = opt.camMode;
+    const sh = { normal: 1, suave: 0.45, no: 0 }[opt.shake];
+    R.setOptions({ shake: sh, landingRing: opt.landingRing, ninaLook: opt.ninaLook, graphics: opt.graphics, weatherFx: opt.weatherFx, hudGuide: opt.hudGuide });
+    if (CR) CR.setOptions({ shake: sh, fx: opt.graphics === 'rendimiento' ? 0.55 : 1 });
+    if (MXR) MXR.setOptions({ shake: sh });
+    if (BRR) BRR.setOptions({ shake: sh, graphics: opt.graphics, weatherFx: opt.weatherFx });
     if (NS.ToxiPlayer && NS.ToxiPlayer.setLook) NS.ToxiPlayer.setLook(opt.ninaLook);
     const zf = { cerca: 0.86, normal: 1, lejos: 1.2 }[opt.zoom] || 1;
     G.viewScale = zf;
@@ -469,8 +488,25 @@
     body.classList.toggle('lefty', !!opt.lefty);
     body.classList.toggle('bigText', opt.textSize === 'grande');   // V59.2.0: marcador, avisos y letreros más grandes
     body.classList.toggle('showFps', !!opt.fps);
+    if (body.dataset) { body.dataset.hudGuide = opt.hudGuide; body.dataset.graphics = opt.graphics; }
     audio.setVolumes(opt.musicVol / 100, opt.sfxVol / 100);
     resize();
+  }
+
+  function applyPreset(id) {
+    const p = OPTION_PRESETS[id];
+    if (!p) return;
+    audio.ensure();
+    for (const [k, v] of Object.entries(p.vals)) {
+      if (!OPTION_SPEC[k]) continue;
+      opt[k] = v;
+      store.set('camion-opt-' + k, typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
+    }
+    applyOptions();
+    ui.paintOpts(opt);
+    ui.paintMenu(G, opt);
+    audio.sfx('ui');
+    ui.toast('PERFIL ' + p.label + ' ACTIVADO', 1.8, 2);
   }
 
   // V58.6: los botones rápidos MÚSICA y EFECTOS (pausa) apagan y vuelven a encender el sonido. Antes llamaban a
@@ -497,7 +533,7 @@
     if (k === 'musicVol') { if (opt.music && inActivePlay()) audio.start(); else if (!opt.music) audio.stop(); }
     applyOptions();
     ui.paintOpts(opt);
-    if (k === 'freeSelect') ui.paintMenu(G, opt);
+    if (k === 'freeSelect' || k === 'gdlRoute') ui.paintMenu(G, opt);
     audio.sfx('ui');
     if (k === 'vib' && opt.vib) audio.vibrate(30);
   }
@@ -528,13 +564,14 @@
     const isSpecial = typeof mission === 'string' && NS.LEVELS && NS.LEVELS.SPECIAL_MISSIONS && NS.LEVELS.SPECIAL_MISSIONS[mission];
     if (!isSpecial) mission = mission | 0;
     tramo = tramo | 0;
+    if (mission === 1 && opt.gdlRoute === 'epica') tramo = Math.max(0, Math.min(4, tramo));
     const practice = !!opt.freeSelect; // acceder a cualquier tramo no falsifica el progreso ni fuerza práctica
     const go = () => {
       if (!practice && mission === 0 && tramo === 0) store.set('camion-cinematic-seen', '1');
       input.releaseAll(); ui.clearOverlays();
       if(mission===2){bossCinematicSeen.delete('practice:2');bossCinematicSeen.delete('story:2');}
       G.evoSpeedrun = null;
-      G.newRun({ mission, startTramo: tramo, difficulty: opt.difficulty, practice });
+      G.newRun({ mission, startTramo: tramo, difficulty: opt.difficulty, practice, gdlRoute: opt.gdlRoute });
       afterStart();
     };
     if (!skipIntro && mission === 0 && tramo === 0 && !cinematicSeen()) {

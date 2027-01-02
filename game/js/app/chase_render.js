@@ -570,34 +570,55 @@
     const body = f.kind === 'patrol' ? '#f1f3f7' : f.kind === 'suv' ? '#15161b' : f.kind === 'taxi' ? '#f4d23a' : f.kind === 'vocho' ? '#7fc243' : civilColor;
     const low = f.kind === 'patrol' ? '#1b2b5e' : f.kind === 'suv' ? '#0a0b0e' : shade(body, -0.25);
     const wr = 12 * k * (f.kind === 'suv' ? 1.2 : 1);
-    // Carrocería baja y cabina.
-    ctx.fillStyle = low; rr(-len / 2, -h * 0.55, len, h * 0.42, 6 * k); ctx.fill();
-    ctx.fillStyle = body; rr(-len / 2, -h * 0.62, len, h * 0.3, 7 * k); ctx.fill();
+    // Carrocería baja y cabina con degradados metálicos.
+    const lowG = ctx.createLinearGradient(0, -h * 0.56, 0, -h * 0.12);
+    lowG.addColorStop(0, body); lowG.addColorStop(0.55, low); lowG.addColorStop(1, '#090b10');
+    ctx.fillStyle = lowG; rr(-len / 2, -h * 0.55, len, h * 0.42, 6 * k); ctx.fill();
+    const topG = ctx.createLinearGradient(0, -h * 0.65, 0, -h * 0.3);
+    topG.addColorStop(0, shade(body, 0.35)); topG.addColorStop(0.5, body); topG.addColorStop(1, low);
+    ctx.fillStyle = topG; rr(-len / 2, -h * 0.62, len, h * 0.3, 7 * k); ctx.fill();
+    // Moldura cromada lateral.
+    ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fillRect(-len * 0.42, -h * 0.48, len * 0.84, 2 * k);
     const cab = f.kind === 'vocho' ? [-len * 0.3, len * 0.55] : f.kind === 'suv' ? [-len * 0.42, len * 0.72] : [-len * 0.28, len * 0.56];
-    ctx.fillStyle = body;
+    ctx.fillStyle = topG;
     ctx.beginPath(); ctx.moveTo(cab[0], -h * 0.6); ctx.lineTo(cab[0] + len * 0.08, -h); ctx.lineTo(cab[0] + cab[1] - len * 0.12, -h); ctx.lineTo(cab[0] + cab[1], -h * 0.6); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = f.kind === 'suv' ? '#2a3a3a' : '#9fd0ef';
+    // Parabrisas con reflejo diagonal.
+    const glG = ctx.createLinearGradient(cab[0], -h * 0.94, cab[0] + cab[1], -h * 0.64);
+    if (f.kind === 'suv') { glG.addColorStop(0, '#121820'); glG.addColorStop(0.5, '#334155'); glG.addColorStop(1, '#090d14'); }
+    else { glG.addColorStop(0, '#e0f2fe'); glG.addColorStop(0.5, '#7dd3fc'); glG.addColorStop(1, '#1e3a5f'); }
+    ctx.fillStyle = glG;
     ctx.beginPath(); ctx.moveTo(cab[0] + len * 0.05, -h * 0.64); ctx.lineTo(cab[0] + len * 0.11, -h * 0.94); ctx.lineTo(cab[0] + cab[1] - len * 0.14, -h * 0.94); ctx.lineTo(cab[0] + cab[1] - len * 0.05, -h * 0.64); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.48)'; ctx.lineWidth = Math.max(1, 2 * k);
+    ctx.beginPath(); ctx.moveTo(cab[0] + cab[1] * 0.68, -h * 0.9); ctx.lineTo(cab[0] + cab[1] * 0.56, -h * 0.66); ctx.stroke();
     ctx.fillStyle = body; ctx.fillRect(cab[0] + cab[1] * 0.48, -h * 0.98, 4 * k, h * 0.36);
-    // Faros y calaveras.
-    ctx.fillStyle = '#fff6c8'; ctx.fillRect(len / 2 - 6 * k, -h * 0.5, 6 * k, 5 * k);
-    ctx.fillStyle = '#e0262c'; ctx.fillRect(-len / 2, -h * 0.5, 5 * k, 5 * k);
-    glow(len / 2 + 20 * k, -h * 0.46, 40 * k, 'rgba(255,240,190,0.25)');
+    // Pasos de rueda oscuros.
+    ctx.fillStyle = '#08090c';
+    ctx.beginPath(); ctx.arc(-len * 0.3, -wr * 0.95, wr * 1.18, Math.PI, 0); ctx.arc(len * 0.3, -wr * 0.95, wr * 1.18, Math.PI, 0); ctx.fill();
+    // Faros proyectados sobre el asfalto y calaveras rojas.
+    ctx.fillStyle = '#fff9d6'; ctx.fillRect(len / 2 - 6 * k, -h * 0.5, 6 * k, 5.5 * k);
+    ctx.fillStyle = '#ff2a3c'; ctx.fillRect(-len / 2, -h * 0.5, 5.5 * k, 5.5 * k);
+    const beamG = ctx.createLinearGradient(len / 2, 0, len / 2 + 64 * k, 0);
+    beamG.addColorStop(0, 'rgba(255,244,190,0.34)'); beamG.addColorStop(1, 'rgba(255,244,190,0)');
+    ctx.fillStyle = beamG;
+    ctx.beginPath(); ctx.moveTo(len / 2, -h * 0.48); ctx.lineTo(len / 2 + 66 * k, -h * 0.85); ctx.lineTo(len / 2 + 66 * k, 2 * k); ctx.lineTo(len / 2, -h * 0.32); ctx.closePath(); ctx.fill();
+    glow(-len / 2 - 6 * k, -h * 0.46, 20 * k, 'rgba(255,36,56,0.38)');
     if (f.kind === 'patrol') {
       ctx.fillStyle = '#1b2b5e'; ctx.font = '900 ' + Math.round(11 * k) + 'px system-ui,sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('PATRULLA', 0, -h * 0.38); ctx.textAlign = 'left';
       const on = Math.floor(T * 8) % 2;
       ctx.fillStyle = on ? '#ff2b3b' : '#2b6bff'; ctx.fillRect(-14 * k, -h - 6 * k, 12 * k, 6 * k);
       ctx.fillStyle = on ? '#2b6bff' : '#ff2b3b'; ctx.fillRect(2 * k, -h - 6 * k, 12 * k, 6 * k);
-      glow(-8 * k, -h - 3 * k, 46 * k, on ? 'rgba(255,40,60,0.5)' : 'rgba(40,100,255,0.5)');
-      glow(8 * k, -h - 3 * k, 46 * k, on ? 'rgba(40,100,255,0.5)' : 'rgba(255,40,60,0.5)');
+      glow(-8 * k, -h - 3 * k, 58 * k, on ? 'rgba(255,40,60,0.58)' : 'rgba(40,100,255,0.58)');
+      glow(8 * k, -h - 3 * k, 58 * k, on ? 'rgba(40,100,255,0.58)' : 'rgba(255,40,60,0.58)');
+      // Reflejo en el pavimento.
+      glow(0, 2 * k, 44 * k, on ? 'rgba(255,40,60,0.22)' : 'rgba(40,100,255,0.22)');
     }
     if (f.kind === 'suv') {
       ctx.fillStyle = '#7dff6a'; ctx.font = '900 ' + Math.round(16 * k) + 'px system-ui,sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('Z', -len * 0.05, -h * 0.34); ctx.textAlign = 'left';
       if (f.state === 'tele') { ctx.fillStyle = '#a66a3a'; ctx.beginPath(); ctx.ellipse(-len / 2 - 8 * k, -h * 0.75, 10 * k, 12 * k, 0, 0, 7); ctx.fill(); }
     }
-    if (f.kind === 'taxi') { ctx.fillStyle = '#111'; ctx.fillRect(-8 * k, -h - 6 * k, 16 * k, 6 * k); }
+    if (f.kind === 'taxi') { ctx.fillStyle = '#111'; ctx.fillRect(-8 * k, -h - 6 * k, 16 * k, 6 * k); ctx.fillStyle = '#fde047'; ctx.fillRect(-6 * k, -h - 4.5 * k, 12 * k, 3 * k); }
     wheel(-len * 0.3, -wr * 0.95, wr, T, f.v); wheel(len * 0.3, -wr * 0.95, wr, T, f.v);
     if (f.dead) smoke(0, -h, k, T, f.x);
     ctx.restore();
@@ -668,25 +689,40 @@
 
   function moto(f, k, T) {
     wheel(-24 * k, -11 * k, 11 * k, T, f.v); wheel(24 * k, -11 * k, 11 * k, T, f.v);
-    ctx.fillStyle = '#2d2d33'; ctx.beginPath(); ctx.moveTo(-26 * k, -14 * k); ctx.lineTo(20 * k, -14 * k); ctx.lineTo(28 * k, -26 * k); ctx.lineTo(-10 * k, -26 * k); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#7dff6a'; ctx.fillRect(-6 * k, -26 * k, 18 * k, 4 * k);
-    // Motociclista de Los Zopilotes.
+    const mg = ctx.createLinearGradient(0, -28 * k, 0, -12 * k);
+    mg.addColorStop(0, '#52525b'); mg.addColorStop(0.5, '#27272a'); mg.addColorStop(1, '#09090b');
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.moveTo(-26 * k, -14 * k); ctx.lineTo(20 * k, -14 * k); ctx.lineTo(28 * k, -26 * k); ctx.lineTo(-10 * k, -26 * k); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#7dff6a'; ctx.fillRect(-6 * k, -26 * k, 18 * k, 3.8 * k);
+    glow(26 * k, -20 * k, 24 * k, 'rgba(255,244,185,0.38)');
+    // Motociclista de Los Zopilotes con visor luminoso.
     ctx.fillStyle = '#18181c'; rr(-12 * k, -52 * k, 16 * k, 28 * k, 5 * k); ctx.fill();
-    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-2 * k, -58 * k, 9 * k, 0, 7); ctx.fill();
+    ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.arc(-2 * k, -58 * k, 9.2 * k, 0, 7); ctx.fill();
     ctx.fillStyle = '#7dff6a'; ctx.fillRect(1 * k, -61 * k, 8 * k, 4 * k);
-    ctx.strokeStyle = '#18181c'; ctx.lineWidth = 4 * k; ctx.beginPath(); ctx.moveTo(2 * k, -44 * k); ctx.lineTo(20 * k, -32 * k); ctx.stroke();
+    ctx.strokeStyle = '#27272a'; ctx.lineWidth = 4 * k; ctx.beginPath(); ctx.moveTo(2 * k, -44 * k); ctx.lineTo(20 * k, -32 * k); ctx.stroke();
     if (f.dead) smoke(0, -30 * k, k, T, f.x);
   }
   function truck(b, k, len, h, T, S) {
-    // Tractocamión a la derecha, caja blindada a la izquierda con puertas traseras que se abren.
-    const cabW = 80 * k, boxW = len - cabW - 6 * k;
+    // Tractocamión blindado con placas remachadas, escapes activos y franjas de peligro.
+    const cabW = 82 * k, boxW = len - cabW - 6 * k;
     const boxX = -len / 2, cabX = len / 2 - cabW;
-    ctx.fillStyle = '#1d2a20'; rr(boxX, -h, boxW, h * 0.86, 5 * k); ctx.fill();
-    ctx.fillStyle = '#2b3d2f'; for (let i = 0; i < 6; i++) ctx.fillRect(boxX + 8 * k + i * boxW / 6, -h + 6 * k, boxW / 6 - 10 * k, h * 0.74);
+    const bxG = ctx.createLinearGradient(0, -h, 0, -h * 0.14);
+    bxG.addColorStop(0, '#364b3a'); bxG.addColorStop(0.5, '#1d2a20'); bxG.addColorStop(1, '#0e1610');
+    ctx.fillStyle = bxG; rr(boxX, -h, boxW, h * 0.86, 5 * k); ctx.fill();
+    for (let i = 0; i < 6; i++) {
+      const px = boxX + 8 * k + i * boxW / 6;
+      ctx.fillStyle = '#2b3d2f'; ctx.fillRect(px, -h + 6 * k, boxW / 6 - 10 * k, h * 0.72);
+      ctx.fillStyle = 'rgba(200,255,200,0.28)';
+      ctx.fillRect(px + 2 * k, -h + 8 * k, 2 * k, 2 * k);
+      ctx.fillRect(px + 2 * k, -h * 0.24, 2 * k, 2 * k);
+    }
+    // Franja amarilla/negra de peligro inferior.
+    ctx.fillStyle = '#facc15'; ctx.fillRect(boxX + 4 * k, -h * 0.2, boxW - 8 * k, 6 * k);
+    ctx.fillStyle = '#111827';
+    for (let sx = boxX + 6 * k; sx < boxX + boxW - 14 * k; sx += 16 * k) ctx.fillRect(sx, -h * 0.2, 8 * k, 6 * k);
     ctx.fillStyle = '#7dff6a'; ctx.font = '900 ' + Math.round(20 * k) + 'px system-ui,sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('LOS ZOPILOTES', boxX + boxW / 2, -h * 0.55);
+    ctx.fillText('LOS ZOPILOTES', boxX + boxW / 2, -h * 0.56);
     ctx.font = '800 ' + Math.round(10 * k) + 'px system-ui,sans-serif'; ctx.fillStyle = '#b9f7ae';
-    ctx.fillText('TRANSPORTES BLINDADOS', boxX + boxW / 2, -h * 0.4); ctx.textAlign = 'left';
+    ctx.fillText('TRANSPORTES BLINDADOS', boxX + boxW / 2, -h * 0.42); ctx.textAlign = 'left';
     // Puertas traseras (izquierda).
     const open = b.doors || 0;
     ctx.fillStyle = '#0a0d0a'; ctx.fillRect(boxX, -h + 4 * k, 6 * k + open * 20 * k, h * 0.78);
@@ -695,15 +731,22 @@
       ctx.fillStyle = '#3e5a40';
       ctx.save(); ctx.translate(boxX, -h + 4 * k); ctx.scale(1 - open * 0.85, 1); ctx.fillRect(-24 * k, 0, 24 * k, h * 0.78); ctx.restore();
       const pulse = 0.5 + 0.5 * Math.sin(T * 12);
-      glow(boxX, -h * 0.5, 70 * k, 'rgba(255,220,80,' + (0.25 + pulse * 0.35) + ')');
+      glow(boxX, -h * 0.5, 76 * k, 'rgba(255,220,80,' + (0.28 + pulse * 0.35) + ')');
     }
-    // Cabina.
-    ctx.fillStyle = '#2b2f36'; rr(cabX, -h * 0.92, cabW, h * 0.78, 8 * k); ctx.fill();
-    ctx.fillStyle = '#3b4a5a'; ctx.fillRect(cabX + cabW * 0.45, -h * 0.84, cabW * 0.45, h * 0.26);
-    ctx.fillStyle = '#5a5e66'; ctx.fillRect(cabX + 6 * k, -h * 1.12, 6 * k, h * 0.3);
-    ctx.fillStyle = '#fff6c8'; ctx.fillRect(cabX + cabW - 6 * k, -h * 0.34, 6 * k, 8 * k);
+    // Cabina metálica, escapes y llama de nitro.
+    const cbG = ctx.createLinearGradient(0, -h * 0.92, 0, -h * 0.14);
+    cbG.addColorStop(0, '#525965'); cbG.addColorStop(0.55, '#2b2f36'); cbG.addColorStop(1, '#111419');
+    ctx.fillStyle = cbG; rr(cabX, -h * 0.92, cabW, h * 0.78, 8 * k); ctx.fill();
+    ctx.fillStyle = '#7dd3fc'; ctx.fillRect(cabX + cabW * 0.45, -h * 0.84, cabW * 0.45, h * 0.26);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(cabX + cabW * 0.5, -h * 0.82, cabW * 0.12, h * 0.22);
+    ctx.fillStyle = '#9ca3af'; ctx.fillRect(cabX + 6 * k, -h * 1.15, 7 * k, h * 0.34);
+    if (!b.dead) {
+      const fl = 0.7 + 0.3 * Math.sin(T * 28);
+      glow(cabX + 9 * k, -h * 1.18, 16 * k * fl, 'rgba(255,140,40,0.68)');
+    }
+    ctx.fillStyle = '#fff9d6'; ctx.fillRect(cabX + cabW - 7 * k, -h * 0.34, 7 * k, 8 * k);
+    glow(cabX + cabW + 24 * k, -h * 0.3, 56 * k, 'rgba(255,240,190,0.34)');
     for (const wx of [boxX + 30 * k, boxX + 70 * k, boxX + boxW - 60 * k, cabX + 20 * k, cabX + cabW - 18 * k]) wheel(wx, -15 * k, 15 * k, T, b.v);
-    // Humo negro y fuego cuando le queda poca vida.
     if (b.hp <= b.maxHp / 2 || b.dead) smoke(boxX + boxW * 0.3, -h, k * 1.4, T, b.x);
     if (b.dead) { glow(0, -h * 0.5, 160 * k, 'rgba(255,140,40,0.55)'); }
     if (S && !b.dead) telegraph(b, null, T, 0, -h - 18 * k, k, true);

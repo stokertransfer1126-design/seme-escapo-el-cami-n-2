@@ -195,8 +195,8 @@ test('V60.20.0: HTML, CSS, config.js y Service Worker sincronizados para Edició
   const css = read('css/v60_pro.css');
   const sw = read('sw.js');
 
-  assert.equal(NS.CONFIG.version, '60.22.0');
-  assert.match(sw, /CACHE_PREFIX \+ '60\.22\.0'/);
+  assert.equal(NS.CONFIG.version, '60.23.0');
+  assert.match(sw, /CACHE_PREFIX \+ '60\.23\.0'/);
   for (const id of ['evolutionPanel', 'btnQuickBossRush', 'btnQuickEvo', 'btnEvolution', 'btnStartBossRush', 'evoMods', 'evoAuras', 'evoFilters', 'evoReset']) {
     assert.ok(html.includes('id="' + id + '"'), 'HTML falta #' + id);
   }
@@ -205,9 +205,9 @@ test('V60.20.0: HTML, CSS, config.js y Service Worker sincronizados para Edició
     assert.ok(css.includes(cls), 'v60_pro.css falta .' + cls);
   }
   for (const [mod, v] of [
-    ['css/v60_pro.css', '60.21.0'], ['js/core/config.js', '60.22.0'], ['js/core/evolution.js', '60.20.0'],
-    ['js/core/boss_rush.js', '60.21.0'], ['js/app/render.js', '60.22.0'], ['js/app/boss_rush_render.js', '60.21.0'],
-    ['js/app/input.js', '60.21.0'], ['js/app/audio.js', '60.22.0'], ['js/app/ui.js', '60.22.0'], ['js/app/main.js', '60.22.0']
+    ['css/v60_pro.css', '60.23.0'], ['js/core/config.js', '60.23.0'], ['js/core/evolution.js', '60.20.0'],
+    ['js/core/boss_rush.js', '60.21.0'], ['js/app/render.js', '60.23.0'], ['js/app/boss_rush_render.js', '60.23.0'],
+    ['js/app/input.js', '60.21.0'], ['js/app/audio.js', '60.23.0'], ['js/app/ui.js', '60.23.0'], ['js/app/main.js', '60.23.0']
   ]) {
     assert.ok(html.includes(mod + '?v=' + v), 'HTML v=' + v + ': ' + mod);
     assert.ok(sw.includes('"' + mod + '?v=' + v + '"'), 'SW v=' + v + ': ' + mod);

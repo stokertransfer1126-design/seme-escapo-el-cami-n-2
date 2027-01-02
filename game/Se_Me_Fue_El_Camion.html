@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="css/toxifamilia_style.css?v=58.8.17">
 <link rel="stylesheet" href="css/toxifamilia.css?v=58.8.40">
 <link rel="stylesheet" href="css/release_visual.css?v=60.7.0">
-<link rel="stylesheet" href="css/v60_pro.css?v=60.21.0">
+<link rel="stylesheet" href="css/v60_pro.css?v=60.23.0">
 <link rel="stylesheet" href="css/v60_2_cine.css?v=60.3.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -85,6 +85,7 @@
    <div class="label" id="tramosLabel">PARADAS</div>
    <div id="tramos" role="group" aria-labelledby="tramosLabel"></div>
    <p class="tramoInfo" id="tramoInfo" aria-live="polite"></p>
+   <button type="button" id="gdlRoutePill" class="gdlRoutePill" hidden aria-label="Cambiar ruta de Guadalajara"></button>
    <button class="primary" id="start" disabled>CARGANDO…</button>
    <p class="menuMeta"><button class="chip" id="optDiff" type="button"></button><span id="diffHelp"></span></p>
    <p class="menuMeta" id="records"></p>
@@ -252,6 +253,19 @@
 <div id="optionsPanel" class="panel options" hidden>
  <div class="eyebrow">AJUSTES · SE GUARDAN EN ESTE DISPOSITIVO</div>
  <h1>OPCIO<span>NES</span></h1>
+ <div class="label optPresetsLabel">PERFILES RÁPIDOS</div>
+ <div class="optPresets" role="group" aria-label="Perfiles rápidos de configuración">
+  <button type="button" class="optPresetBtn" data-preset="cine"><span>🎬 CINE</span><small>Ultra · Vivo</small></button>
+  <button type="button" class="optPresetBtn" data-preset="arcade"><span>⚡ ARCADE PRO</span><small>HUD Pro · Ágil</small></button>
+  <button type="button" class="optPresetBtn" data-preset="accesible"><span>💚 ACCESIBLE</span><small>Relajado · Grande</small></button>
+  <button type="button" class="optPresetBtn" data-preset="rendimiento"><span>🔋 FLUIDO</span><small>Rápido · 60 FPS</small></button>
+ </div>
+ <div class="label">EXPERIENCIA PREMIUM</div>
+ <div class="optRow"><span>Calidad gráfica <small>(luces, halos y resolución)</small></span><button class="opt" data-opt="graphics"></button></div>
+ <div class="optRow"><span>Estilo de cámara <small>(dinámica con anticipación o clásica fija)</small></span><button class="opt" data-opt="camMode"></button></div>
+ <div class="optRow"><span>Clima y atmósfera <small>(pétalos, faroles, brillos y partículas)</small></span><button class="opt" data-opt="weatherFx"></button></div>
+ <div class="optRow"><span>Estilo de HUD <small>(completo, cinematográfico o pro)</small></span><button class="opt" data-opt="hudGuide"></button></div>
+ <div class="optRow"><span>Ruta de Guadalajara <small>(Clásica 14 tramos o Tour Épico 5 distritos)</small></span><button class="opt" data-opt="gdlRoute"></button></div>
  <div class="label">JUEGO</div>
  <div class="optRow"><span>Dificultad</span><button class="opt" data-opt="difficulty"></button></div>
  <div class="optRow"><span>Misiones de cada tramo <small>(obligatorias: sin cumplirla no se avanza)</small></span><button class="opt" data-opt="misiones"></button></div>
@@ -311,9 +325,9 @@
 
 <!-- Núcleo sin DOM (probado con node --test) -->
 <script src="js/core/util.js?v=58.8.1"></script>
-<script src="js/core/config.js?v=60.22.0"></script>
+<script src="js/core/config.js?v=60.23.0"></script>
 <script src="js/core/parafalls_data.js?v=58.8.13"></script>
-<script src="js/core/levels.js?v=60.22.0"></script>
+<script src="js/core/levels.js?v=60.23.0"></script>
 <script src="js/core/story.js?v=60.5.0"></script>
 <script src="js/core/toxifamilia_style.js?v=60.22.0"></script>
 <script src="js/core/toxifamilia.js?v=59.1.0"></script>
@@ -329,10 +343,10 @@
 <script src="js/core/parafalls_roblox.js?v=60.18.0"></script>
 <script src="js/core/espacial_orbital.js?v=60.10.0"></script>
 <script src="js/core/escuela_posada.js?v=60.11.0"></script>
-<script src="js/core/guadalajara_tapatio.js?v=60.12.0"></script>
+<script src="js/core/guadalajara_tapatio.js?v=60.23.0"></script>
 <script src="js/core/submarino_abisal.js?v=60.13.0"></script>
 <script src="js/core/huentitan_metro.js?v=60.22.0"></script>
-<script src="js/core/game.js?v=60.18.0"></script>
+<script src="js/core/game.js?v=60.23.0"></script>
 <script src="js/core/chase.js?v=60.0.0"></script>
 <script src="js/core/motocross.js?v=60.22.0"></script>
 <script src="js/core/boss_rush.js?v=60.21.0"></script>
@@ -345,15 +359,15 @@
 <script src="assets/player/sofia_roblox/sofia_atlas_data.js?v=58.8.36"></script>
 <script src="assets/player/sofia_roblox/sofia_parafalls_adapter.js?v=58.8.36"></script>
 <script src="js/app/parafalls_roblox_atlases.js?v=58.8.14"></script>
-<script src="js/app/render.js?v=60.22.0"></script>
-<script src="js/app/depth_layers.js?v=60.18.0"></script>
-<script src="js/app/chase_render.js?v=60.21.0"></script>
+<script src="js/app/render.js?v=60.23.0"></script>
+<script src="js/app/depth_layers.js?v=60.23.0"></script>
+<script src="js/app/chase_render.js?v=60.23.0"></script>
 <script src="js/app/motocross_render.js?v=60.22.0"></script>
-<script src="js/app/boss_rush_render.js?v=60.21.0"></script>
+<script src="js/app/boss_rush_render.js?v=60.23.0"></script>
 <script src="js/app/input.js?v=60.21.0"></script>
-<script src="js/app/audio.js?v=60.22.0"></script>
-<script src="js/app/ui.js?v=60.22.0"></script>
-<script src="js/app/main.js?v=60.22.0"></script>
+<script src="js/app/audio.js?v=60.23.0"></script>
+<script src="js/app/ui.js?v=60.23.0"></script>
+<script src="js/app/main.js?v=60.23.0"></script>
 <script src="js/app/toxifamilia_cinematic.js?v=60.2.0"></script>
 </body>
 </html>

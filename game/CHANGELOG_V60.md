@@ -1,3 +1,21 @@
+# V60.23.0 · Edición Guadalajara Reinventada & Opciones Premium
+
+- **Guadalajara reinventada de arriba abajo (`assets/scenes/guadalajara_v23/`, `js/core/levels.js`, `js/core/guadalajara_tapatio.js`, `js/app/render.js`, `js/app/audio.js`):**
+  - **4 nuevas pinturas panorámicas WebP q85 sin bordes estirados:** `01_centro_colonial_bajo.webp` (continuación colonial inferior/lateral), `02_plaza_jacarandas_epica.webp` (reemplaza el final borroso), `03_anden_tren_ligero_epico.webp` (reemplaza el andén estirado) y `04_guadalajara_horizonte_fiesta.webp` (horizonte de Catedral y faroles sobre el cielo superior y laterales).
+  - **Cero vacío morado lateral y cero corte brusco:** integración full-bleed sobre `guadalajara`, `centro_historico` y `portales`, `topHaze` cálido translúcido y suavizado de superposición arquitectónica (`0.26`).
+  - **Arquitectura Tapatía artesanal:** cornisas de cantera esculpida con ménsulas de herrería curva, pilastras coloniales difuminadas con faroles cálidos radiales, buganvilias y medallones de talavera.
+  - **Props artesanales + Globos de Cantoya:** rediseño total de carritos de Tejuino/Tortas/Elotes (ruedas con rayos, vitrina, vapor), bocina de mariachi barnizada con sombrero bordado, tótem LED `R6`, huacales de naranjas y toldos festivos; **1 Globo de Cantoya interactivo por tramo** que recarga *dash* aéreo (`+300 PTS × racha`, `+2 ◆`, `+26` Fiesta, `lanternPop` SFX, cero alteración de físicas) y fanfarria de mariachi en terceras durante *Fiesta Tapatía*.
+  - **Ruta dual:** **Clásica (14 tramos)** o **Tour Épico (5 distritos curados: Centro → Tlaquepaque → Parque Metropolitano → Andén Tren Ligero → Plaza de las Jacarandas)** con selector directo (`#gdlRoutePill`) en el menú.
+- **Mejora integral de los puntos más débiles del resto del juego (`js/app/render.js`, `js/app/chase_render.js`, `js/app/boss_rush_render.js`, `js/app/depth_layers.js`):**
+  - **El Submarino:** portales de burbuja bioluminiscentes sin bordes negros, ostras nácar 3D estriadas con haz de luz, cofres de roble/latón dorado y caracolas en espiral rosada.
+  - **El Espacio:** plataformas móviles sci-fi anti-gravedad con propulsores gemelos de plasma, halos orbitales y estrellas fugaces.
+  - **La Escuela:** barda de mampostería cálida con guardapolvo terracota, juntas escalonadas, remate de concreto y destellos de vidrio; columpio tubular sombreado con cadenas y llanta labrada.
+  - **La Calzada:** autos, patrullas, SUVs Zopilotes, motos y tráiler blindado con degradados metálicos, parabrisas reflectantes, haces de faros, reflejos de sirena y remaches/llamas de escape.
+  - **Torneo de Jefes:** separación limpia entre `★ ¡ATURDIDO! ×1.5 DAÑO ★` y números flotantes escalonados (`±28`), más focos temáticos y partículas ambientales.
+- **Suite de Opciones Premium (`Se_Me_Fue_El_Camion.html`, `css/v60_pro.css`, `js/app/main.js`, `js/app/ui.js`):**
+  - **4 Perfiles Rápidos de 1 clic:** `🎬 CINE`, `⚡ ARCADE PRO`, `💚 ACCESIBLE` y `🔋 FLUIDO`.
+  - **5 nuevas opciones persistentes:** `graphics` (`ultra`/`alta`/`rendimiento`), `camMode` (`dinamica`/`clasica`), `weatherFx` (`vivo`/`suave`/`apagado`), `hudGuide` (`completo`/`minimal`/`pro`) y `gdlRoute` (`clasica`/`epica`).
+
 # V60.22.0 · Edición Épica (Reconstrucción Integral de Huentitán, Metro L3, Aula Secreta, Interiores y Pista de Cross)
 
 - **Barranca de Huentitán reconstruida (`SPECIAL_MISSIONS.huentitan`, 3 etapas épicas):**

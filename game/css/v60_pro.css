@@ -533,4 +533,32 @@ body.filter-nocturno #wrap{filter:contrast(1.1) saturate(1.08) hue-rotate(14deg)
   .evoActions{grid-template-columns:1fr}
 }
 
+/* ================= V60.23 · PERFILES RÁPIDOS, RUTA TAPATÍA & HUD GUIDE ================= */
+.optPresetsLabel{margin-top:8px}
+.optPresets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 12px}
+.optPresetBtn{appearance:none;cursor:pointer;padding:10px 8px;border-radius:12px;border:1px solid #ffffff22;
+  background:linear-gradient(155deg,#182840e8,#10192be8);color:#dcebf8;font-size:10px;font-weight:950;letter-spacing:.04em;
+  display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease,background .14s ease}
+.optPresetBtn small{font-size:8px;font-weight:700;color:#9bb6d2;letter-spacing:.02em;text-align:center}
+.optPresetBtn:hover,.optPresetBtn:focus-visible{transform:translateY(-1px);border-color:#fde04788;background:#1f3350}
+.optPresetBtn.active{border-color:#fde047;background:linear-gradient(155deg,#5a2c7a,#2a3b68);color:#fffbe0;box-shadow:0 0 0 2px #fde047bb,0 8px 22px #fde04733}
+.optPresetBtn.active small{color:#fde68a}
+
+.gdlRoutePill{appearance:none;cursor:pointer;width:100%;margin:4px 0 6px;padding:7px 12px;border-radius:999px;
+  border:1px solid #c084fc88;background:linear-gradient(90deg,#3b1d5ce6,#1e294ee6);color:#f5edff;
+  font-size:10.5px;font-weight:900;letter-spacing:.05em;transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease}
+.gdlRoutePill:hover,.gdlRoutePill:focus-visible{transform:translateY(-1px);border-color:#fde047;box-shadow:0 4px 14px #a855f744}
+.gdlRoutePill.epica{border-color:#fde047aa;background:linear-gradient(90deg,#5b2170eb,#7c3a14eb);color:#fff8dc}
+
+body[data-hud-guide="minimal"] #touchHint,
+body[data-hud-guide="minimal"] .worldSubHud,
+body[data-hud-guide="minimal"] #rightHud .pill:not(.pausePill){opacity:.18;transition:opacity .2s ease}
+body[data-hud-guide="minimal"] #rightHud:hover .pill{opacity:1}
+body[data-hud-guide="pro"] #hud .pill{border-color:#fde04788!important;box-shadow:0 0 12px #fde04724}
+body[data-hud-guide="pro"] #fpsMeter{opacity:.95}
+
+@media(max-width:640px){
+  .optPresets{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
 

@@ -1,4 +1,4 @@
-¡SE ME FUE EL CAMIÓN! · V60.22.0 · EDICIÓN ÉPICA
+¡SE ME FUE EL CAMIÓN! · V60.23.0 · EDICIÓN GUADALAJARA REINVENTADA & OPCIONES PREMIUM
 
 Extrae el ZIP completo y conserva juntas las carpetas assets, css y js.
 El archivo de entrada es Se_Me_Fue_El_Camion.html.

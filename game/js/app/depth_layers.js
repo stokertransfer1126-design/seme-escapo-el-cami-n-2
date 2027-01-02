@@ -517,44 +517,45 @@
     const sc = G.world.scenes && G.world.scenes[G.tramo];
     if (!sc) return;
     const q = (o && o.q) || 1, t = REDUCED && REDUCED.matches ? 0 : T;
+    const wk = o && o.weather != null ? o.weather : 1;
     const th = sc.theme || '', B = G.world.bounds;
     const sid = sc.id || (sc.def && sc.def.id) || '';
     const sbg = sc.bg || (sc.def && sc.def.bg) || '';
     c.save();
     c.beginPath(); c.rect(Math.max(V.x1, B.x1), V.y1, Math.min(V.x2, B.x2) - Math.max(V.x1, B.x1), V.y2 - V.y1); c.clip();
     try {
-      if (th === 'espacial') { if (stage === 'back') moonBack(c, G, V, t, q); else moonFront(c, G, V, t, q); }
-      else if (th === 'submarino') { if (stage === 'back') seaBack(c, G, V, t, q); else seaFront(c, G, V, t, q); }
+      if (th === 'espacial') { if (stage === 'back') moonBack(c, G, V, t, q); else if (wk > 0) moonFront(c, G, V, t, q * Math.max(0.5, wk)); }
+      else if (th === 'submarino') { if (stage === 'back') seaBack(c, G, V, t, q); else if (wk > 0) seaFront(c, G, V, t, q * Math.max(0.5, wk)); }
       else if (th.startsWith('cascadas')) {
-        if (stage === 'back') { parafallsCloudsBack(c, G, V, t); birds(c, G, V, t, 0.3, 'rgba(30,45,60,1)', null); }
-        else if (q >= 0.7) parafallsCloudsFront(c, G, V, t);
+        if (stage === 'back') { if (wk > 0) parafallsCloudsBack(c, G, V, t); birds(c, G, V, t, 0.3, 'rgba(30,45,60,1)', null); }
+        else if (q >= 0.7 && wk > 0) parafallsCloudsFront(c, G, V, t);
       } else if (sid === 'barranca_verde' || sbg === 'barranca') {
-        if (stage === 'back') { mistBack(c, G, V, t); birds(c, G, V, t, 0.3, 'rgba(28,52,36,1)', null); }
-        else if (q >= 0.7) leavesFront(c, G, V, t, 'hoja', 'seca');
+        if (stage === 'back') { if (wk > 0) mistBack(c, G, V, t); birds(c, G, V, t, 0.3, 'rgba(28,52,36,1)', null); }
+        else if (q >= 0.7 && wk > 0) leavesFront(c, G, V, t, 'hoja', 'seca');
       } else if (sid === 'metro' || sbg === 'metro') {
-        if (stage === 'front' && q >= 0.7) {
+        if (stage === 'front' && q >= 0.7 && wk > 0) {
           const dust = glowDot('metroDust', '170,228,236', 32);
           layer(G, V, 1.28, [340, 260], 71, t * 18, t * -6, 40, (i, j, x0, y0, R) => {
-            if (R() > 0.45) return;
+            if (R() > 0.45 * wk) return;
             const x = x0 + R() * 340, y = y0 + R() * 260, s = 8 + R() * 14;
-            drawRot(c, dust, x, y, s, 0, edgeAlpha(G, x, y) * 0.28);
+            drawRot(c, dust, x, y, s, 0, edgeAlpha(G, x, y) * 0.28 * wk);
           });
         }
       } else if (th === 'escuela') {
-        if (stage === 'back') birds(c, G, V, t, 0.32, 'rgba(25,30,40,1)', null);
-        else if (q >= 0.7) leavesFront(c, G, V, t, 'hoja', 'seca');
+        if (stage === 'back' && wk > 0) birds(c, G, V, t, 0.32, 'rgba(25,30,40,1)', null);
+        else if (q >= 0.7 && wk > 0) leavesFront(c, G, V, t, 'hoja', 'seca');
       } else if (th === 'guadalajara' || th === 'azoteas' || th === 'centro_historico' || th === 'portales') {
         if (stage === 'back') {
-          birds(c, G, V, t, 0.32, 'rgba(40,30,55,1)', null);
-          if (sid === 'gdl_noche' || sid === 'zapopan' || sid === 'plaza_jacarandas') {
+          if (wk > 0 && sid !== 'guadalajara') birds(c, G, V, t, 0.32, 'rgba(40,30,55,1)', null);
+          if (wk > 0 && (sid === 'gdl_noche' || sid === 'zapopan' || sid === 'plaza_jacarandas' || sid === 'guadalajara')) {
             const mote = glowDot('nightMote', '255,216,130', 32);
             layer(G, V, 0.45, [320, 240], 73, t * 8, t * -10, 32, (i, j, x0, y0, R) => {
-              if (R() > 0.45) return;
+              if (R() > 0.45 * wk) return;
               const x = x0 + R() * 320 + Math.sin(t + i) * 10, y = y0 + R() * 240, s = 8 + R() * 12;
-              drawRot(c, mote, x, y, s, 0, 0.32 + 0.2 * Math.sin(t * 2 + j));
+              drawRot(c, mote, x, y, s, 0, (0.32 + 0.2 * Math.sin(t * 2 + j)) * wk);
             });
           }
-        } else if (q >= 0.7) {
+        } else if (q >= 0.7 && wk > 0) {
           if (sid === 'tlaquepaque' || sid === 'mercado_tapatio') leavesFront(c, G, V, t, 'buganvilia', 'petalo');
           else leavesFront(c, G, V, t, 'petalo', null);
         }

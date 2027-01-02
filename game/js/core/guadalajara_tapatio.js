@@ -29,7 +29,7 @@
   ];
 
   function isGuadalajaraWorld(W) {
-    return !!(W && W.scenes && W.scenes.length >= 10 && W.scenes[0] && W.scenes[0].id === 'guadalajara');
+    return !!(W && W.scenes && W.scenes.length >= 5 && W.scenes[0] && W.scenes[0].id === 'guadalajara');
   }
 
   function build(W) {
@@ -40,6 +40,7 @@
     const stops = [];
     const crates = [];
     const awnings = [];
+    const lanterns = [];
     const lights = [];
 
     for (let sc = 0; sc < W.scenes.length; sc++) {
@@ -133,7 +134,23 @@
         cd: 0
       });
 
-      // 6) Guirnaldas de focos cálidos / sombrillas tapatías (2 por tramo, excepto Metro subterráneo)
+      // 6) Globos de Cantoya / Faroles Tapatíos (1 por tramo, recarga dash aéreo y suma +26 Fiesta)
+      const pLan = pickPlat(sc === 0 ? 0.28 : 0.56, used);
+      const lanX = Math.round(pLan.x1 + pLan.w * (sc % 2 === 0 ? 0.62 : 0.38));
+      const lanY = Math.round(pLan.y - 92);
+      lanterns.push({
+        id: 'lantern_' + sc,
+        scene: sc,
+        x: lanX,
+        y: lanY,
+        baseY: lanY,
+        lit: false,
+        riseT: 0,
+        bobPhase: sc * 1.3,
+        color: ['#f59e0b', '#ec4899', '#a855f7', '#38bdf8'][sc % 4]
+      });
+
+      // 7) Guirnaldas de focos cálidos / sombrillas tapatías (2 por tramo, excepto Metro subterráneo)
       if (scene.id !== 'metro') {
         for (let k = 0; k < 2; k++) {
           const ly = Math.round(scene.startY + (scene.endY - scene.startY) * (k === 0 ? 0.24 : 0.68));
@@ -156,6 +173,7 @@
       stops,
       crates,
       awnings,
+      lanterns,
       lights,
       notes: [],
       petals: [],
@@ -163,6 +181,7 @@
       mariachisPlayed: 0,
       stopsChecked: 0,
       cratesSmashed: 0,
+      lanternsLit: 0,
       streak: 0,
       maxStreak: 0,
       streakT: 0,
@@ -417,6 +436,31 @@
       }
     }
 
+    // 6) Globos de Cantoya / Faroles Tapatíos (no alteran posición ni velocidad de Sofía)
+    for (const l of T.lanterns || []) {
+      if (l.lit) {
+        l.riseT += dt;
+        l.y = l.baseY - Math.min(260, l.riseT * 42) + Math.sin(T.t * 2.5 + l.bobPhase) * 4;
+        continue;
+      }
+      l.y = l.baseY + Math.sin(T.t * 2.2 + l.bobPhase) * 7;
+      const dist = Math.hypot(px - l.x, py - l.y);
+      if (dist < (attacking ? 54 : 36)) {
+        l.lit = true;
+        T.lanternsLit = (T.lanternsLit || 0) + 1;
+        addStreak(T, 1);
+        const airMax = (NS.CONFIG && NS.CONFIG.phys && NS.CONFIG.phys.airDashes) || 1;
+        P.airDashes = Math.max(P.airDashes || 0, airMax);
+        const pts = grantPoints(G, T, 300, 2);
+        spawnPetals(T, l.x, l.y, 14);
+        addFiesta(T, 26, l.x, l.y, emit);
+        T.callout = '🏮 ¡GLOBO DE CANTOYA! DASH AÉREO · +' + pts;
+        T.calloutT = 1.6;
+        T.calloutColor = '#ffd84d';
+        if (emit) emit('gdlLantern', { lantern: l, pts });
+      }
+    }
+
     P.fiestaTapatia = T.fiestaT > 0;
   }
 
@@ -428,7 +472,7 @@
     const cPct = T.cratesSmashed / (T.crates.length || 1);
     const pct = Math.min(100, Math.round((sPct * 0.30 + mPct * 0.30 + stPct * 0.22 + cPct * 0.18) * 100));
     const rank = pct >= 75 ? 'S' : pct >= 50 ? 'A' : pct >= 25 ? 'B' : 'C';
-    const bonusBank = T.stallsGot * 2 + T.mariachisPlayed * 2 + T.stopsChecked + T.cratesSmashed + (rank === 'S' ? 14 : rank === 'A' ? 8 : 0);
+    const bonusBank = T.stallsGot * 2 + T.mariachisPlayed * 2 + T.stopsChecked + T.cratesSmashed + (T.lanternsLit || 0) * 2 + (rank === 'S' ? 14 : rank === 'A' ? 8 : 0);
     return {
       pct,
       rank,
@@ -440,6 +484,8 @@
       stopsTotal: T.stops.length,
       cratesSmashed: T.cratesSmashed,
       cratesTotal: T.crates.length,
+      lanternsLit: T.lanternsLit || 0,
+      lanternsTotal: (T.lanterns || []).length,
       maxStreak: T.maxStreak,
       fiestaCount: T.fiestaCount,
       score: T.score,

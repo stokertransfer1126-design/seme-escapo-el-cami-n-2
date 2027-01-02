@@ -258,13 +258,13 @@ test('V60.22.0: Pista de Cross tiene 3 panoramas únicos, aros de fuego, cajas d
 });
 
 test('V60.22.0: versión 60.22.0, sw.js PRECACHE completo (8 nuevos WebPs + 3 underwater/v59) y sin PNGs duplicados', () => {
-  assert.equal(NS.CONFIG.version, '60.22.0');
-  assert.equal(NS.CONFIG.build, 'v60-22-0-edicion-epica');
+  assert.equal(NS.CONFIG.version, '60.23.0');
+  assert.equal(NS.CONFIG.build, 'v60-23-0-guadalajara-reinventada');
   const html = fs.readFileSync(path.join(ROOT, 'Se_Me_Fue_El_Camion.html'), 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const cl = fs.readFileSync(path.join(ROOT, 'CHANGELOG_V60.md'), 'utf8');
   assert.ok(html.includes('EDICIÓN ÉPICA · SOFÍA, LUNA Y MORITA'));
-  assert.match(sw, /CACHE_PREFIX \+ '60\.22\.0'/);
+  assert.match(sw, /CACHE_PREFIX \+ '60\.23\.0'/);
   assert.ok(cl.includes('V60.22.0'));
 
   const ctx = { self: { registration: { scope: 'http://localhost/' }, addEventListener() {} }, caches: {}, URL, Set };

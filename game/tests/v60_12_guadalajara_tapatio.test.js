@@ -84,6 +84,6 @@ test('V60.12.0: Carritos, mariachis, paradas R6, huacales, toldos y ¡Modo Fiest
 test('V60.12.0: HTML y Service Worker sincronizan guadalajara_tapatio.js', () => {
   const html = fs.readFileSync(path.join(ROOT, 'Se_Me_Fue_El_Camion.html'), 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(html.includes('<script src="js/core/guadalajara_tapatio.js?v=60.12.0"></script>'));
-  assert.ok(sw.includes('"js/core/guadalajara_tapatio.js?v=60.12.0"'));
+  assert.ok(html.includes('<script src="js/core/guadalajara_tapatio.js?v=60.23.0"></script>'));
+  assert.ok(sw.includes('"js/core/guadalajara_tapatio.js?v=60.23.0"'));
 });

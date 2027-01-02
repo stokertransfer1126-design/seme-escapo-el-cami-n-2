@@ -30,6 +30,7 @@
       transition: null, timers: { dying: 0, victory: 0 }, shakeT: 0, fx: [], msgCD: Object.create(null),
       companions: { warningT: 0, meowCD: 0, senseCD: 0.8, assistCD: 4.2, warningCat: 'luna', warningKind: '', nextCat: 'luna', action: 'idle', actionT: 0, purrNext: 3.4, agents: null },
       onSave: opts.onSave || null, godMode: false,
+      camMode: 'dinamica', runGdlRoute: 'clasica',
       // V50: asistencias configurables desde el menú de opciones.
       // V58.8.24 · contracts: false = sin contratos (motor clásico); 'opcional' = contratos, efectos y medallas sin
       // bloquear; true = obligatorios (el juego los activa desde OPCIONES → MISIONES).
@@ -184,13 +185,16 @@
 
     function updateCamera(dt, snap) {
       const P = G.P, v = G.view, CC = C.camera;
-      const lookX = U.clamp(P.vx * CC.lookAheadVx, -v.w * 0.13, v.w * 0.13) + (P.face || 1) * Math.min(34, v.w * 0.035);
+      const classic = !snap && G.camMode === 'clasica';
+      const lookK = classic ? 0.35 : 1;
+      const lookX = (U.clamp(P.vx * CC.lookAheadVx, -v.w * 0.13, v.w * 0.13) + (P.face || 1) * Math.min(34, v.w * 0.035)) * lookK;
       const tx = P.x + lookX - v.w / 2;
-      const lead = U.clamp(P.vy * CC.leadVy, -v.h * 0.075, v.h * 0.11);
+      const lead = U.clamp(P.vy * CC.leadVy, -v.h * 0.075, v.h * 0.11) * lookK;
       const ty = P.y - v.h * CC.focusY + lead;
       const { bx, by } = cameraBounds();
       if (snap) { G.cam.x = U.clamp(tx, bx[0], bx[1]); G.cam.y = U.clamp(ty, by[0], by[1]); return; }
-      const ex = 1 - Math.exp(-dt * CC.easeX), ey = 1 - Math.exp(-dt * CC.easeY);
+      const easeMul = classic ? 1.15 : 1;
+      const ex = 1 - Math.exp(-dt * CC.easeX * easeMul), ey = 1 - Math.exp(-dt * CC.easeY * easeMul);
       G.cam.x = U.clamp(G.cam.x + (tx - G.cam.x) * ex, bx[0], bx[1]);
       G.cam.y = U.clamp(G.cam.y + (ty - G.cam.y) * ey, by[0], by[1]);
       // Nunca dejar a Sofía fuera del encuadre vertical (saltos altos o rebotes).
@@ -223,7 +227,12 @@
       const mi = specialM ? o.mission : (hasMission ? U.clamp(o.mission | 0, 0, missions.length - 1) : 0);
       G.mission = mi; G.missionId = specialM ? specialM.id : (missions ? missions[mi].id : 'escuela');
       G.runMission = hasMission ? mi : null;   // V58: el reintento reconstruye la MISMA misión (antes armaba la secuencia completa)
-      const W = NS.World.buildWorld({ difficulty: G.difficulty, seed: o.seed, preservePopulation: G.assist.relaxed, levels: specialM ? specialM.levels : (hasMission ? missions[mi].levels : undefined),
+      const gdlRoute = o.gdlRoute === 'epica' ? 'epica' : 'clasica';
+      G.runGdlRoute = gdlRoute;
+      const runLevels = specialM ? specialM.levels
+        : (G.missionId === 'guadalajara' && gdlRoute === 'epica' && NS.LEVELS.guadalajaraLevels ? NS.LEVELS.guadalajaraLevels('epica')
+          : (hasMission ? missions[mi].levels : undefined));
+      const W = NS.World.buildWorld({ difficulty: G.difficulty, seed: o.seed, preservePopulation: G.assist.relaxed, levels: runLevels,
         cast: !!G.assist.contracts });   // V58.8.27: el modo misiones usa el reparto protagonista de cada tramo
       G.world = W;
       const startTramo = U.clamp(o.startTramo | 0, 0, W.scenes.length - 1);
@@ -273,7 +282,7 @@
       const carried = G.run ? G.run.items.filter((i) => sceneOfItem(i) < cpScene || (cp && cp.mid && sceneOfItem(i) === cpScene)) : [];
       const parafallsBuildState = G.run && G.run.parafallsBuild && PB ? PB.snapshot(G.run.parafallsBuild) : null;
       const parafallsRobloxState = G.run && G.run.parafallsRoblox && PRX ? PRX.snapshot(G.run.parafallsRoblox) : null;
-      newRun({ mission: G.runMission, practice: !!G.run?.practice, ...(G.world.schoolMission ? {seed:G.world.seed,schoolRooms:[...G.run.schoolRooms]} : {}), startTramo: cpScene, startMid: !!(cp && cp.mid && !cp.abyss && !cp.schoolFinal), startSchoolFinal: !!cp?.schoolFinal, startAbyss: cp?.abyss?cp.id:null, deaths: G.run ? G.run.deaths : 0, hits: G.run ? G.run.hits : 0, carriedItems: carried, parafallsBuildState, parafallsRobloxState });
+      newRun({ mission: G.runMission, gdlRoute: G.runGdlRoute, practice: !!G.run?.practice, ...(G.world.schoolMission ? {seed:G.world.seed,schoolRooms:[...G.run.schoolRooms]} : {}), startTramo: cpScene, startMid: !!(cp && cp.mid && !cp.abyss && !cp.schoolFinal), startSchoolFinal: !!cp?.schoolFinal, startAbyss: cp?.abyss?cp.id:null, deaths: G.run ? G.run.deaths : 0, hits: G.run ? G.run.hits : 0, carriedItems: carried, parafallsBuildState, parafallsRobloxState });
     }
 
     function activateCheckpoint(cp, silent) {
@@ -1163,6 +1172,11 @@
               } else if (evName === 'gdlAwningBounce') {
                 burst(payload.awning.x, payload.awning.y, 0xc084fc, 12);
                 emit('sfx', { name: 'springPad' });
+              } else if (evName === 'gdlLantern') {
+                addCombo(1);
+                burst(payload.lantern.x, payload.lantern.y, 0xffd84d, 22);
+                emit('sfx', { name: 'lanternPop' });
+                message('gdlLantern', '🏮 ¡GLOBO DE CANTOYA! DASH AÉREO + +' + payload.pts + ' PTS', 1.4, 2);
               } else if (evName === 'gdlFiesta') {
                 G.shakeT = Math.max(G.shakeT, 0.18);
                 burst(P.x, P.y, 0xc084fc, 24);

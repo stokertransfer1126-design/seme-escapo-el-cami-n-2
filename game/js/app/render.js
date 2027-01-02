@@ -144,9 +144,12 @@
   const sceneArtW = (sc) => Math.round(Math.max(640, sc.map.width * sc.scale * 1.6 / ((sc.map.art && sc.map.art.length > 1) ? 2 : 1)));
 
   let canvas, ctx, dpr = 1, cw = 1, ch = 1, debug = false, qScale = 1;
-  // V50: opciones visuales (menú OPCIONES).
-  const ropt = { shake: 1, landingRing: true, ninaLook: 'original' };
+  // V50/V60.23: opciones visuales (menú OPCIONES).
+  const ropt = { shake: 1, landingRing: true, ninaLook: 'original', graphics: 'alta', weatherFx: 'vivo', hudGuide: 'completo' };
   function setOptions(o) { Object.assign(ropt, o || {}); }
+  const weatherK = () => ({ vivo: 1, suave: 0.45, apagado: 0 }[ropt.weatherFx] ?? 1);
+  const lowGfx = () => ropt.graphics === 'rendimiento';
+  const ultraGfx = () => ropt.graphics === 'ultra';
 
   /* Silueta de color de un sprite (cacheada): destellos de golpe y tintes sin depender de ctx.filter,
      que Safari no soporta. */
@@ -174,14 +177,15 @@
   function resize() {
     const touch = (root.navigator.maxTouchPoints || 0) > 0 || root.matchMedia('(pointer: coarse)').matches;
     const pixels = (root.navigator.deviceMemory || 4) > 4 ? 2000000 : 1000000;
+    const gfxCap = ropt.graphics === 'ultra' ? 2.2 : ropt.graphics === 'rendimiento' ? 1.0 : 1.75;
     const density = (touch && root.innerWidth && root.innerHeight) ?
-      Math.min(2, Math.sqrt(pixels / (root.innerWidth * root.innerHeight))) : 2.5;
+      Math.min(gfxCap, Math.sqrt(pixels / (root.innerWidth * root.innerHeight))) : gfxCap;
     dpr = Math.max(touch ? .65 : 1, Math.min(root.devicePixelRatio || 1, density) * qScale);
     cw = Math.max(1, Math.round(root.innerWidth * dpr));
     ch = Math.max(1, Math.round(root.innerHeight * dpr));
     canvas.width = cw; canvas.height = ch;
     canvas.style.width = '100%'; canvas.style.height = '100%';
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = touch && qScale < .9 ? 'medium' : 'high';
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = (lowGfx() || (touch && qScale < .9)) ? 'medium' : 'high';
   }
   // Las imágenes se solicitan al dibujarse. Solo se adelantan la primera página y los protagonistas.
   let loadedWorld = null;
@@ -199,7 +203,8 @@
       G.missionId === 'espacial' ? ['assets/production/sofia_astronauta/atlas.png','assets/production/luna_space/atlas.png','assets/production/morita_space/atlas.png'] :
       [ninaSrc('idle_01', look), ninaSrc('air_01', look), ninaSrc('land_01', look), ninaSrc('jump_01', look), ninaSrc('fall_01', look), COMPANIONS.luna.idle[0], COMPANIONS.morita.idle[0]];
     const clouds = G.missionId === 'parafalls' ? [WATERFALL_DIR + 'depth/clouds_back.webp', WATERFALL_DIR + 'depth/clouds_front.webp'] : [];
-    return [...new Set([first, skin, ...main, ...clouds].filter(Boolean))];
+    const gdlExtra = sc.theme === 'guadalajara' ? [GDL_V23_HORIZON, GDL_V23_LOWER] : [];
+    return [...new Set([first, skin, ...main, ...clouds, ...gdlExtra].filter(Boolean))];
   }
   async function preload(srcs, concurrency = 4, onProgress) {
     const urls = [...new Set(srcs)], results = [];
@@ -347,6 +352,9 @@
     centro_historico: { top: GDL('mercado_parque'), bottom: GDL('mercado_parque') },
     portales: { top: GDL('mercado_parque'), bottom: GDL('mercado_parque') }
   };
+  // V60.23.0 · Pinturas panorámicas full-bleed de Guadalajara Reinventada (cero vacío morado lateral ni corte inferior).
+  const GDL_V23_HORIZON = 'assets/scenes/guadalajara_v23/04_guadalajara_horizonte_fiesta.webp';
+  const GDL_V23_LOWER = 'assets/scenes/guadalajara_v23/01_centro_colonial_bajo.webp';
   /* SOFT_FX (V58.8.35): las capas de ambiente difusas (atmósfera y vegetación de las cascadas, plancton y burbujas
      del canal) se amplían ×3–6 desde lienzos a media resolución. Con suavizado bilineal cuestan la mitad que con el
      bicúbico y no se distinguen en pantalla (diferencia p99 = 2/255): cascadas medias 42–50 → 59 cuadros/s y el doble
@@ -896,7 +904,14 @@
         const clips = painted
           ? [{ x1: clip.x1, y1: clip.y1, x2: Math.min(clip.x2, sc.x0), y2: clip.y2 }, { x1: Math.max(clip.x1, sc.x0 + sc.drawW), y1: clip.y1, x2: clip.x2, y2: clip.y2 }].filter((c) => c.x2 > c.x1)
           : [clip];
-        const paint = (cs) => { art(cs); bandVeil(sc, cs); };
+        const paint = (cs) => {
+          art(cs);
+          if (sc.theme === 'guadalajara' && sc.artPainted) {
+            const v23 = image(a < split ? GDL_V23_HORIZON : GDL_V23_LOWER);
+            if (ready(v23)) for (const c of cs) drawBandLayer(v23, band, a < split ? 0.14 : 0.18, camCx, camCy, c);
+          }
+          bandVeil(sc, cs);
+        };
         paint(clips);
         if (painted) featherBand = { paint, y1: clip.y1, y2: clip.y2 };
         // Unión con la franja de arriba (V60.17: puente atmosférico amplio para evitar saltos bruscos del cielo a las azoteas).
@@ -922,8 +937,7 @@
           const dx = sc.x0 + r.x * sc.scale, dy = sc.startY + r.y * sc.scale, dw = r.w * sc.scale, dh = r.h * sc.scale;
           if (!inView(V, dx, dy, dx + dw, dy + dh)) continue;
           blitCrop(own, dx, dy, dw, dh, r.flip, V);
-          // V58.1 · Capa de cornisas del arte PRO (Guadalajara): pintada en las colisiones reales de este mapa, con el
-          // mismo tinte del fondo. Donde el doble de V58 abrió un corte al centro, la cornisa no se pinta (sería piso falso).
+          // V58.1 · Capa de cornisas del arte PRO (Guadalajara): suavizada en V60.23 para no chocar con la pintura.
           const ov = sc.def.overlay ? tintedImage(sc.def.overlay, sc.tint, sceneArtW(sc)) : null;
           if (ov) {
             const gaps = (sc.map.seamGaps || []).map((g) => ({ x1: sc.x0 + g.x1 * sc.scale, x2: sc.x0 + g.x2 * sc.scale, y: sc.startY + g.y * sc.scale }))
@@ -933,7 +947,11 @@
               for (const g of gaps) ctx.rect(g.x2, g.y - 40, g.x1 - g.x2, 80);   // sentido contrario: agujero (regla nonzero)
               ctx.clip();
             }
-            blitCrop(ov, dx, dy, dw, dh, r.flip, V);
+            if (sc.theme === 'guadalajara') {
+              ctx.save(); ctx.globalAlpha = 0.26;
+              blitCrop(ov, dx, dy, dw, dh, r.flip, V);
+              ctx.restore();
+            } else blitCrop(ov, dx, dy, dw, dh, r.flip, V);
             if (gaps.length) ctx.restore();
           }
           // Rótulos: en la copia espejo se vuelven a pintar al derecho (si no, se leerían al revés).
@@ -949,17 +967,14 @@
         }
         // V58.8.39: el fondo de los lados entra unos px en el panel con un degradado (antes, un corte recto y duro).
         // Cuesta ~3 ms por cuadro en un equipo sin aceleración: si el bucle bajó la calidad (equipo lento), se omite.
-        if (featherBand && qScale >= 0.85) {
+        if (featherBand && qScale >= 0.85 && !lowGfx()) {
           const F = PANEL_FEATHER, xl = sc.x0, xr = sc.x0 + sc.drawW, fy1 = Math.max(featherBand.y1, V.y1), fy2 = Math.min(featherBand.y2, V.y2);
           if (xl > V.x1 - F && xl < V.x2) featherStrip(xl, Math.min(xl + F, V.x2), fy1, fy2, true, featherBand.paint);
           if (xr < V.x2 + F && xr > V.x1) featherStrip(Math.max(xr - F, V.x1), xr, fy1, fy2, false, featherBand.paint);
         }
-        // V60: el borde de arriba del primer tramo de Guadalajara también se funde con el cielo (antes, una línea recta
-        // entre el atardecer morado de drawBackdrop y el cielo azul del dibujo, a la vista al empezar el mundo).
+        // V60: el borde de arriba del primer tramo de Guadalajara también se funde con el cielo.
         if (i === 0 && sc.theme === 'guadalajara') topHaze(sc.startY + sc.map.art[0].y * sc.scale, V);
-        // V60: en los demás tramos de Guadalajara con dibujo trazado (Centro Histórico, Los Portales), el dibujo se pinta
-        // después de las franjas y tapaba el fundido con el tramo de arriba: quedaba un corte recto a lo ancho del
-        // panel. Se repite aquí el mismo fundido (y la misma sombra de unión) sobre el ancho del panel.
+        // V60: en los demás tramos de Guadalajara con dibujo trazado (Centro Histórico, Los Portales), se repite el fundido.
         if (topJoin && sc.theme === 'guadalajara' && qScale >= 0.85) joinOverPanel(sc, topJoin, V);
       }
     }
@@ -1110,15 +1125,15 @@
      drawBackdrop, cuya base es un morado casi parejo (157–164, 117–124, 191–199 de lado a lado): un degradado de ese
      color tapa la unión (opaco justo en el borde) y se desvanece TOP_HAZE u hacia abajo, antes de la primera repisa.
      Es parte del fondo: plataformas, personajes y objetos se dibujan después, nítidos. */
-  const TOP_HAZE = 70, HAZE_RGB = '160,120,195';
+  const TOP_HAZE = 76, HAZE_RGB = '138,94,158';
   function topHaze(y, V) {
-    const a = y - 26, b = y + TOP_HAZE;
+    const a = y - 34, b = y + TOP_HAZE;
     if (b < V.y1 || a > V.y2) return;
-    const g = ctx.createLinearGradient(0, a, 0, b), k = 26 / (b - a);
+    const g = ctx.createLinearGradient(0, a, 0, b), k = 34 / (b - a);
     g.addColorStop(0, 'rgba(' + HAZE_RGB + ',0)');
-    g.addColorStop(k, 'rgba(' + HAZE_RGB + ',1)');
-    g.addColorStop(k + (1 - k) * 0.3, 'rgba(' + HAZE_RGB + ',0.55)');
-    g.addColorStop(k + (1 - k) * 0.65, 'rgba(' + HAZE_RGB + ',0.18)');
+    g.addColorStop(k, 'rgba(210,136,120,0.46)');
+    g.addColorStop(k + (1 - k) * 0.35, 'rgba(' + HAZE_RGB + ',0.24)');
+    g.addColorStop(k + (1 - k) * 0.72, 'rgba(' + HAZE_RGB + ',0.08)');
     g.addColorStop(1, 'rgba(' + HAZE_RGB + ',0)');
     ctx.fillStyle = g; ctx.fillRect(V.x1, Math.max(a, V.y1), V.x2 - V.x1, Math.min(b, V.y2) - Math.max(a, V.y1));
   }
@@ -1215,10 +1230,31 @@
       const tipX = r.ax + Math.sin(a) * r.len, tipY = r.ay + Math.cos(a) * r.len;
       if (r.look === 'columpio') {
         const base = r.base || r.ay + 290, half = 150;
-        for (const sx of [-1, 1]) { line(r.ax + sx * half, r.ay, r.ax + sx * (half + 26), base, '#2f6fae', 1, 5); line(r.ax + sx * half, r.ay, r.ax + sx * (half - 26), base, '#2f6fae', 1, 5); }
-        fillRR(r.ax - half - 8, r.ay - 6, half * 2 + 16, 9, 3, '#e8453c');
-        line(r.ax - 8, r.ay, tipX - 8, tipY, '#6b6f78', 1, 1.8); line(r.ax + 8, r.ay, tipX + 8, tipY, '#6b6f78', 1, 1.8);
-        ctx.save(); ctx.translate(tipX, tipY + 6); ctx.rotate(-a); fillRR(-15, -3, 30, 9, 4, '#262a30'); fillRR(-11, -1, 22, 4, 2, '#4a5059'); ctx.restore();
+        for (const sx of [-1, 1]) {
+          for (const dx of [26, -26]) {
+            line(r.ax + sx * half, r.ay, r.ax + sx * (half + dx), base, '#13283d', 0.95, 7);
+            line(r.ax + sx * half, r.ay, r.ax + sx * (half + dx), base, '#2d6ea8', 1, 4.4);
+            line(r.ax + sx * half - 1, r.ay, r.ax + sx * (half + dx) - 1, base, '#7ac4ff', 0.55, 1.3);
+          }
+          // Collarín de acero y base anclada
+          circle(r.ax + sx * half, r.ay - 1, 7, '#1f2937');
+          circle(r.ax + sx * half, r.ay - 1, 4.2, '#f59e0b');
+        }
+        const barG = ctx.createLinearGradient(0, r.ay - 6, 0, r.ay + 4);
+        barG.addColorStop(0, '#ff7d75'); barG.addColorStop(0.5, '#dc3532'); barG.addColorStop(1, '#7f1d1d');
+        fillRR(r.ax - half - 10, r.ay - 7, half * 2 + 20, 10, 4, barG);
+        // Cadenas metálicas con eslabones sutiles
+        for (const ox of [-8, 8]) {
+          line(r.ax + ox, r.ay + 1, tipX + ox, tipY, '#4b5563', 1, 2.2);
+          for (let k = 0.08; k < 0.98; k += 0.09) {
+            const cx = r.ax + ox + (tipX - r.ax) * k, cy = r.ay + (tipY - r.ay) * k;
+            ring(cx, cy, 1.8, 2.8, '#d1d5db', 0.72, 0.9);
+          }
+        }
+        ctx.save(); ctx.translate(tipX, tipY + 6); ctx.rotate(-a);
+        fillRR(-16, -4, 32, 11, 5, '#111827'); fillRR(-12, -2, 24, 5, 2.5, '#374151');
+        line(-10, 3, 10, 3, '#6b7280', 0.55, 1);
+        ctx.restore();
       } else if (r.look === 'liana') {
         fillRR(r.ax - 34, r.ay - 9, 68, 12, 6, '#5a3b22'); circle(r.ax - 30, r.ay - 10, 9, '#2f8f3e', 0.9); circle(r.ax + 28, r.ay - 12, 11, '#3fae4f', 0.9); circle(r.ax + 2, r.ay - 15, 10, '#2f8f3e', 0.9);
         line(r.ax, r.ay, tipX, tipY, '#3d7a2a', 1, 4); line(r.ax, r.ay, tipX, tipY, '#7fc95a', 0.7, 1.4);
@@ -1364,9 +1400,17 @@
   function drawBackdrop(G, V) {
     const top = G.world.scenes[0];
     if (top.theme === 'guadalajara' && V.y1 < top.startY) {
-      const sky = image('assets/parallax/guadalajara_v584/00_cielo_atardecer.webp');
+      const sky = image(GDL_V23_HORIZON);
       const h = top.startY - V.y1;
-      if (ready(sky)) ctx.drawImage(sky, V.x1, V.y1, V.x2 - V.x1, h);
+      if (ready(sky)) {
+        const iw = sky.naturalWidth || sky.width, ih = sky.naturalHeight || sky.height;
+        const scale = Math.max((V.x2 - V.x1) / Math.max(1, iw), h / Math.max(1, ih * 0.72));
+        const dw = iw * scale, dh = ih * scale;
+        ctx.drawImage(sky, (V.x1 + V.x2 - dw) * 0.5, top.startY - dh * 0.72, dw, dh);
+      } else {
+        const fallback = image('assets/parallax/guadalajara_v584/00_cielo_atardecer.webp');
+        if (ready(fallback)) ctx.drawImage(fallback, V.x1, V.y1, V.x2 - V.x1, h);
+      }
     }
     drawSceneBands(G, V);
   }
@@ -1837,7 +1881,9 @@
   };
 
   function drawNeighborhood(G, V, T) {
-    const band = 48;
+    const band = 46;
+    const wk = weatherK();
+    const glowOk = !lowGfx() && wk > 0;
     for (const sc of G.world.scenes) {
       if (sc.theme === 'submarino' || sc.theme === 'espacial') continue; // fondo completo, sin fachadas urbanas
       if (!inView(V, sc.x0, sc.startY, sc.x0 + sc.drawW, sc.endY)) continue;
@@ -1845,154 +1891,151 @@
       const isBarranca = id === 'barranca_verde' || sc.bg === 'barranca';
       const isMetro = id === 'metro' || sc.bg === 'metro';
       const school = sc.theme === 'escuela', night = sc.shade > 0.1;
-      const wall = isBarranca ? '#234236'
-        : id === 'parque_metropolitano' ? '#38291e'
+      const wall = isBarranca ? '#203e33'
+        : id === 'parque_metropolitano' ? '#33251b'
         : isMetro ? '#122530'
-        : id === 'mercado_tapatio' ? '#523225'
-        : id === 'tlaquepaque' ? '#b84a48'
-        : id === 'azoteas' ? '#3e2c38'
-        : (id === 'centro_historico' || id === 'portales' || id === 'zapopan') ? '#634e3e'
-        : (id === 'arcadas' || id === 'anden_tren_ligero') ? '#1f2e38'
-        : school ? (night ? '#172c3b' : '#294754')
-        : (night ? '#282735' : '#483a3d');
-      const trim = isBarranca ? '#355e4b'
-        : id === 'parque_metropolitano' ? '#295834'
-        : isMetro ? '#263640'
+        : id === 'mercado_tapatio' ? '#5d3426'
+        : id === 'tlaquepaque' ? '#9e3e40'
+        : id === 'azoteas' ? '#3e2938'
+        : (id === 'centro_historico' || id === 'portales' || id === 'zapopan') ? '#745640'
+        : (id === 'arcadas' || id === 'anden_tren_ligero') ? '#1e2e3a'
+        : school ? (night ? '#1a2f3f' : '#2a4856')
+        : (night ? '#27233a' : '#583f3d');
+      const trim = isBarranca ? '#487a62'
+        : id === 'parque_metropolitano' ? '#3a7a47'
+        : isMetro ? '#385769'
         : id === 'mercado_tapatio' ? '#f6c344'
-        : id === 'tlaquepaque' ? '#d99338'
-        : id === 'azoteas' ? '#8c6978'
-        : (id === 'centro_historico' || id === 'portales' || id === 'zapopan') ? '#c8a074'
-        : (id === 'arcadas' || id === 'anden_tren_ligero') ? '#5ba4b0'
-        : school ? '#75aeb2' : '#b48a68';
-      const glass = school ? '#87bfd0' : '#a9bfd0';
+        : id === 'tlaquepaque' ? '#f0a642'
+        : id === 'azoteas' ? '#ad7e92'
+        : (id === 'centro_historico' || id === 'portales' || id === 'zapopan') ? '#e3bf90'
+        : (id === 'arcadas' || id === 'anden_tren_ligero') ? '#73c6d4'
+        : school ? '#84c2c7' : '#d8ad7c';
+      const drawWallLantern = (lx, ly, col, phase) => {
+        const flick = 0.85 + 0.15 * Math.sin(T * 3.1 + phase);
+        line(lx - (lx < sc.x0 + sc.drawW / 2 ? 7 : -7), ly - 6, lx, ly - 6, '#1c1824', 0.85, 1.8);
+        line(lx, ly - 6, lx, ly + 2, '#2d2638', 0.9, 1.4);
+        if (glowOk) {
+          const r = (ultraGfx() ? 24 : 18) * wk;
+          const lg = ctx.createRadialGradient(lx, ly + 5, 1, lx, ly + 5, r);
+          lg.addColorStop(0, 'rgba(255,214,122,' + (0.42 * flick).toFixed(2) + ')');
+          lg.addColorStop(1, 'rgba(255,180,80,0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath(); ctx.arc(lx, ly + 5, r, 0, Math.PI * 2); ctx.fill();
+        }
+        fillRR(lx - 3.5, ly + 1, 7, 9, 2, '#1f1828', 0.9);
+        fillRect(lx - 2, ly + 3, 4, 5, col, 0.95 * flick);
+      };
       for (const side of [-1, 1]) {
-        const x1 = side < 0 ? sc.x0 + 2 : sc.x0 + sc.drawW - band - 2;
+        const x1 = side < 0 ? sc.x0 : sc.x0 + sc.drawW - band;
         const y1 = Math.max(sc.startY, V.y1), y2 = Math.min(sc.endY, V.y2);
         if (x1 + band < V.x1 || x1 > V.x2 || y2 <= y1) continue;
-        fillRect(x1, y1, band, y2 - y1, wall, id === 'tlaquepaque' ? 0.68 : 0.78);
-        fillRect(x1 + (side < 0 ? band - 4 : 0), y1, 4, y2 - y1, trim, 0.68);
-        fillRect(x1, sc.startY + 5, band, 4, trim, 0.78);
+        // Pilastra colonial difuminada hacia el interior (sin barra plana dura)
+        const pg = ctx.createLinearGradient(side < 0 ? x1 : x1 + band, 0, side < 0 ? x1 + band : x1, 0);
+        pg.addColorStop(0, wall);
+        pg.addColorStop(0.55, wall + 'aa');
+        pg.addColorStop(1, wall + '00');
+        ctx.fillStyle = pg;
+        ctx.fillRect(x1, y1, band, y2 - y1);
+        const edgeX = side < 0 ? x1 + 3 : x1 + band - 5;
+        fillRect(edgeX, y1, 2.5, y2 - y1, trim, 0.55);
 
         if (isBarranca) {
-          for (let fy = sc.startY + 26; fy < sc.endY - 24; fy += 86) {
+          for (let fy = sc.startY + 26; fy < sc.endY - 24; fy += 92) {
             if (fy + 46 < V.y1 || fy > V.y2) continue;
-            fillRect(x1 + 3, fy, band - 6, 8, '#355e4b', 0.72);
-            circle(x1 + (side < 0 ? band - 10 : 10), fy + 16, 11, '#2d6a4f', 0.8);
-            circle(x1 + 22, fy + 26, 8, '#40916c', 0.7);
-            circle(x1 + 14 + (hash(Math.round(sc.x0), fy) % 20), fy + 44, 2.2, '#d9ff7a', 0.45 + 0.4 * Math.sin(T * 3 + fy));
+            circle(x1 + (side < 0 ? 12 : 34), fy + 16, 13, '#2d6a4f', 0.78);
+            circle(x1 + (side < 0 ? 22 : 24), fy + 26, 9, '#40916c', 0.68);
+            if (glowOk) circle(x1 + 14 + (hash(Math.round(sc.x0), fy) % 18), fy + 44, 2.5, '#d9ff7a', 0.45 + 0.4 * Math.sin(T * 3 + fy));
           }
           continue;
         }
         if (id === 'parque_metropolitano') {
-          fillRect(x1 + 14, y1, 16, y2 - y1, '#38291e', 0.85);
-          for (let fy = sc.startY + 34; fy < sc.endY - 24; fy += 108) {
+          for (let fy = sc.startY + 34; fy < sc.endY - 24; fy += 116) {
             if (fy + 48 < V.y1 || fy > V.y2) continue;
-            circle(x1 + 24, fy + 14, 18, '#295834', 0.85);
-            circle(x1 + (side < 0 ? 34 : 14), fy + 24, 13, '#3b7a48', 0.78);
-            const lampX = side < 0 ? x1 + band - 8 : x1 + 8;
-            circle(lampX, fy + 48, 3.2, '#ffe29a', 0.76 + 0.14 * Math.sin(T * 2 + fy));
+            fillRect(x1 + (side < 0 ? 6 : 26), fy - 30, 12, 118, '#3d2c20', 0.75);
+            circle(x1 + (side < 0 ? 16 : 30), fy + 14, 18, '#295834', 0.8);
+            circle(x1 + (side < 0 ? 24 : 22), fy + 22, 12, '#3b7a48', 0.72);
+            drawWallLantern(side < 0 ? x1 + 32 : x1 + 14, fy + 42, '#ffe29a', fy);
           }
           continue;
         }
         if (isMetro) {
-          for (let ty = Math.floor(y1 / 24) * 24; ty < y2; ty += 24) {
-            fillRect(x1 + 3, ty + 1, band - 6, 1, 'rgba(170,220,235,0.16)');
+          for (let ty = Math.floor(y1 / 28) * 28; ty < y2; ty += 28) {
+            fillRect(x1 + (side < 0 ? 4 : 18), ty, 24, 1, 'rgba(170,220,235,0.16)');
           }
-          fillRect(x1 + 10, y1, 20, y2 - y1, '#263640', 0.85);
-          for (let fy = sc.startY + 42; fy < sc.endY - 28; fy += 160) {
+          for (let fy = sc.startY + 42; fy < sc.endY - 28; fy += 164) {
             if (fy + 40 < V.y1 || fy > V.y2) continue;
-            fillRect(x1 + 2, fy, band - 4, 8, '#7a1f3d', 0.92);
-            fillRect(x1 + 2, fy + 8, band - 4, 3, '#f2c230', 0.85);
-            fillRect(x1 + 8, fy + 24, band - 16, 4, '#e6fbff', 0.82);
+            fillRect(x1 + (side < 0 ? 2 : 16), fy, 28, 7, '#7a1f3d', 0.9);
+            fillRect(x1 + (side < 0 ? 2 : 16), fy + 7, 28, 2.5, '#f2c230', 0.82);
+            drawWallLantern(side < 0 ? x1 + 26 : x1 + 20, fy + 22, '#bdf8ff', fy);
           }
           continue;
         }
         if (id === 'mercado_tapatio') {
           const awCols = ['#e8453c', '#f6c344', '#2f9a6a'];
-          for (let floor = 0, fy = sc.startY + 30; fy < sc.endY - 28; floor++, fy += 96) {
-            if (fy + 42 < V.y1 || fy > V.y2) continue;
-            fillRR(x1 + 3, fy, band - 6, 16, 3, awCols[floor % awCols.length], 0.9);
-            for (let s = 0; s < 3; s++) fillRect(x1 + 5 + s * 14, fy, 6, 16, '#fff3db', 0.35);
-            circle(x1 + 24, fy + 28, 3, '#ffe28a', 0.78 + 0.16 * Math.sin(T * 2.5 + fy));
+          for (let floor = 0, fy = sc.startY + 30; fy < sc.endY - 28; floor++, fy += 108) {
+            if (fy + 44 < V.y1 || fy > V.y2) continue;
+            fillRR(x1 + (side < 0 ? 2 : 12), fy, 32, 12, 4, awCols[floor % awCols.length], 0.82);
+            for (let s = 0; s < 3; s++) fillRect(x1 + (side < 0 ? 5 : 15) + s * 10, fy, 4, 12, '#fff3db', 0.35);
+            drawWallLantern(side < 0 ? x1 + 28 : x1 + 18, fy + 22, '#ffd875', fy);
           }
           continue;
         }
         if (id === 'tlaquepaque') {
-          const facades = ['#b84a48', '#d99338', '#328f82'];
-          for (let floor = 0, fy = sc.startY + 26; fy < sc.endY - 28; floor++, fy += 96) {
-            if (fy + 46 < V.y1 || fy > V.y2) continue;
-            fillRect(x1 + 2, fy - 12, band - 4, 94, facades[floor % facades.length], 0.62);
-            fillRR(x1 + 8, fy, band - 16, 28, 3, '#2d1c18', 0.85);
-            fillRect(x1 + 10, fy + 2, band - 20, 22, '#ffd48a', 0.52);
-            fillRect(x1 + 5, fy + 28, band - 10, 4, '#1a1210', 0.9);
-            if (floor % 2 === 0) {
-              circle(x1 + 12, fy + 6, 5, '#e03a8c', 0.85);
-              circle(x1 + 18, fy + 10, 4, '#ff6fae', 0.85);
-            }
+          for (let floor = 0, fy = sc.startY + 26; fy < sc.endY - 28; floor++, fy += 108) {
+            if (fy + 48 < V.y1 || fy > V.y2) continue;
+            // Cornisa de teja y buganvilias vivas
+            fillRR(x1 + (side < 0 ? 2 : 14), fy, 30, 8, 3, '#c85b3a', 0.86);
+            circle(x1 + (side < 0 ? 12 : 34), fy + 16, 6.5, '#e03a8c', 0.84);
+            circle(x1 + (side < 0 ? 20 : 26), fy + 20, 5, '#ff6fae', 0.82);
+            drawWallLantern(side < 0 ? x1 + 28 : x1 + 18, fy + 32, '#ffd88a', fy);
           }
           continue;
         }
         if (id === 'azoteas') {
-          for (let floor = 0, fy = sc.startY + 32; fy < sc.endY - 28; floor++, fy += 98) {
-            if (fy + 42 < V.y1 || fy > V.y2) continue;
-            fillRect(x1 + 3, fy, band - 6, 5, '#8c6978', 0.85);
-            if (floor % 2 === 0) {
-              fillRect(x1 + 14, fy - 14, 16, 14, '#1b1a2e', 0.88);
-              fillRect(x1 + 16, fy - 16, 12, 3, '#634f6e', 0.9);
-            } else {
-              line(x1 + 22, fy, x1 + 22, fy - 18, '#28263d', 0.85, 1.5);
-              line(x1 + 14, fy - 13, x1 + 30, fy - 13, '#28263d', 0.85, 1.2);
-            }
-            fillRect(x1 + 6, fy + 14, 11, 13, ['#ff5d8f', '#ffd166', '#4cc9f0'][floor % 3], 0.72);
+          for (let floor = 0, fy = sc.startY + 32; fy < sc.endY - 28; floor++, fy += 110) {
+            if (fy + 44 < V.y1 || fy > V.y2) continue;
+            fillRect(x1 + (side < 0 ? 2 : 18), fy, 26, 4, '#ad7e92', 0.72);
+            fillRect(x1 + (side < 0 ? 8 : 26), fy + 14, 10, 12, ['#ff5d8f', '#ffd166', '#4cc9f0'][floor % 3], 0.72);
+            drawWallLantern(side < 0 ? x1 + 26 : x1 + 20, fy + 34, '#ffdf9e', fy);
           }
           continue;
         }
         if (id === 'centro_historico' || id === 'portales' || id === 'zapopan') {
-          for (let fy = sc.startY + 26; fy < sc.endY - 28; fy += 96) {
-            if (fy + 48 < V.y1 || fy > V.y2) continue;
-            fillRR(x1 + 8, fy, band - 16, 36, 12, '#1d1822', 0.88);
-            fillRect(x1 + 12, fy + 6, band - 24, 24, '#ffd080', 0.45);
-            fillRect(x1 + 4, fy + 38, band - 8, 4, '#c8a074', 0.82);
+          for (let floor = 0, fy = sc.startY + 26; fy < sc.endY - 28; floor++, fy += 112) {
+            if (fy + 52 < V.y1 || fy > V.y2) continue;
+            // Ménsula de cantera + medallón de talavera + farol colonial
+            fillRR(x1 + (side < 0 ? 2 : 16), fy, 28, 7, 2, '#e3bf90', 0.72);
+            fillRR(x1 + (side < 0 ? 4 : 20), fy + 7, 22, 4, 1, '#9a6848', 0.7);
+            circle(x1 + (side < 0 ? 14 : 32), fy + 22, 5.5, '#1d4ed8', 0.65);
+            circle(x1 + (side < 0 ? 14 : 32), fy + 22, 2.8, '#fde68a', 0.85);
+            drawWallLantern(side < 0 ? x1 + 28 : x1 + 18, fy + 38, '#ffd47a', fy);
           }
           continue;
         }
         if (id === 'arcadas' || id === 'anden_tren_ligero') {
-          for (let fy = sc.startY + 30; fy < sc.endY - 28; fy += 94) {
-            if (fy + 40 < V.y1 || fy > V.y2) continue;
-            fillRect(x1 + 4, fy, band - 8, 6, '#5ba4b0', 0.82);
-            fillRR(x1 + 8, fy + 12, band - 16, 18, 2, '#111d26', 0.9);
-            fillRect(x1 + 11, fy + 17, band - 22, 4, '#ffcf56', 0.78);
+          for (let fy = sc.startY + 30; fy < sc.endY - 28; fy += 108) {
+            if (fy + 42 < V.y1 || fy > V.y2) continue;
+            fillRect(x1 + (side < 0 ? 2 : 16), fy, 28, 5, '#73c6d4', 0.74);
+            drawWallLantern(side < 0 ? x1 + 26 : x1 + 20, fy + 20, '#ffcf56', fy);
           }
           continue;
         }
-
-        for (let floor = 0, fy = sc.startY + 28; fy < sc.endY - 28; floor++, fy += 92) {
-          if (fy + 42 < V.y1 || fy > V.y2) continue;
-          for (let col = 0; col < 2; col++) {
-            const wx = x1 + 5 + col * 22, lit = hash(Math.round(sc.x0), floor * 7 + col + (side + 1) * 19) % (night ? 3 : 5) === 0;
-            fillRR(wx, fy, 17, 25, 2, '#152330', 0.94);
-            fillRect(wx + 2, fy + 2, 13, 21, lit ? (night ? '#ffd17a' : '#f3d99a') : glass, lit ? 0.74 : 0.36);
-            line(wx + 8.5, fy + 2, wx + 8.5, fy + 23, trim, 0.55, 1);
-          }
-          fillRect(x1 + 3, fy + 29, band - 6, 3, trim, 0.8);
-          for (let post = 10; post < band - 4; post += 13) fillRect(x1 + post, fy + 32, 1.3, 6, trim, 0.66);
+        // Resto de tramos (guadalajara, gdl_noche, plaza_jacarandas, escuela)
+        for (let floor = 0, fy = sc.startY + 36; fy < sc.endY - 28; floor++, fy += 116) {
+          if (fy + 48 < V.y1 || fy > V.y2) continue;
+          fillRect(x1 + (side < 0 ? 2 : 18), fy, 26, 4, trim, 0.62);
           if (id === 'plaza_jacarandas' && floor % 2 === 0) {
-            circle(x1 + (side < 0 ? 12 : 34), fy + 48, 7, '#9d6fe8', 0.72);
-            circle(x1 + (side < 0 ? 18 : 28), fy + 53, 5, '#c4a6ff', 0.68);
-          } else if (id === 'gdl_noche' && floor % 3 === 0) {
-            fillRR(x1 + 8, fy + 42, band - 16, 7, 2, '#122238', 0.9);
-            fillRect(x1 + 11, fy + 44, band - 22, 3, '#6ef6ff', 0.75);
-          } else if (floor % 3 === 1) {
-            fillRR(x1 + (side < 0 ? 8 : 25), fy + 44, 15, 9, 2, '#172630', 0.78);
-            fillRect(x1 + (side < 0 ? 10 : 27), fy + 46, 9, 2, trim, 0.52);
+            circle(x1 + (side < 0 ? 14 : 32), fy + 16, 7.5, '#a874f2', 0.76);
+            circle(x1 + (side < 0 ? 22 : 24), fy + 21, 5.5, '#d6baff', 0.72);
+          } else if (id === 'gdl_noche' && floor % 2 === 0) {
+            fillRR(x1 + (side < 0 ? 6 : 22), fy + 14, 18, 6, 2, '#122238', 0.85);
+            fillRect(x1 + (side < 0 ? 8 : 24), fy + 16, 14, 2, '#6ef6ff', 0.8);
+          } else if (sc.theme === 'guadalajara' && floor % 2 === 0) {
+            // Buganvilia / racimo floral sobre cantera
+            circle(x1 + (side < 0 ? 12 : 34), fy + 14, 5.5, '#d946ef', 0.62);
+            circle(x1 + (side < 0 ? 18 : 28), fy + 18, 4.5, '#c084fc', 0.58);
           }
-        }
-        fillRect(x1 + 3, sc.startY + 4, 2, sc.endY - sc.startY - 8, trim, 0.36);
-        const lampX = side < 0 ? x1 + band - 8 : x1 + 8;
-        for (let ly = sc.startY + 66; ly < sc.endY; ly += 184) {
-          if (ly < V.y1 || ly > V.y2) continue;
-          line(lampX, ly, lampX, ly + 10, trim, 0.6, 1.4);
-          circle(lampX, ly + 12, 2.4, night ? '#ffd47a' : '#bcebdd', 0.66 + 0.12 * Math.sin(T * 2 + ly));
+          drawWallLantern(side < 0 ? x1 + 28 : x1 + 18, fy + 34, night ? '#ffd47a' : '#ffe3a8', fy);
         }
       }
     }
@@ -3025,14 +3068,39 @@
         continue;
       }
       if (p.hidden && sc && sc.theme === 'guadalajara' && !sc.missingArt) {
+        const ph = p.kind === 'stair' ? 8 : 12;
+        const pw = p.x2 - p.x1;
+        // Sombra suave bajo la cornisa de cantera
+        fillRect(p.x1 + 2, p.y + ph - 1, pw - 4, 6, 'rgba(16,10,24,0.34)');
+        // Ménsulas de herrería colonial curvas (sin palos planos)
         for (const br of p.brackets || []) {
-          if (br.x < V.x1 - 25 || br.x > V.x2) continue;
-          fillRect(br.x, p.y + 7, 6, br.low - p.y - 7, '#795f52', .94);
-          fillRect(br.x, p.y + 7, 2, br.low - p.y - 7, '#d7b48a', .9);
-          line(br.x + 4, Math.min(br.low - 2,p.y + 29), br.x + 24, p.y + 7,'#8c715b',.94,3);
+          if (br.x < V.x1 - 30 || br.x > V.x2 + 12) continue;
+          const bH = Math.min(28, Math.max(12, br.low - p.y - ph + 4));
+          ctx.save();
+          ctx.strokeStyle = '#1b1420'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(br.x + 2, p.y + ph + bH);
+          ctx.quadraticCurveTo(br.x + 4, p.y + ph + 4, br.x + 20, p.y + ph - 1);
+          ctx.stroke();
+          ctx.strokeStyle = '#6c5a70'; ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(br.x + 2, p.y + ph + bH);
+          ctx.quadraticCurveTo(br.x + 4, p.y + ph + 4, br.x + 20, p.y + ph - 1);
+          ctx.stroke();
+          circle(br.x + 8, p.y + ph + 8, 2.2, '#d4af37', 0.85);
+          ctx.restore();
         }
-        const tile = sc.id === 'portales' ? 'stone_slim' : 'tiles_a';
-        if (!drawSkinned(tile, p.x1, p.x2, p.y, p.kind === 'stair' ? 6 : 10)) fillRect(p.x1,p.y,p.w,7,'#ad7757');
+        // Cornisa esculpida en cantera y remate de terracota
+        const cg = ctx.createLinearGradient(0, p.y, 0, p.y + ph);
+        cg.addColorStop(0, '#f3d9b1'); cg.addColorStop(0.32, '#c89266'); cg.addColorStop(1, '#7c4932');
+        fillRR(p.x1, p.y, pw, ph, 2.5, cg);
+        fillRect(p.x1 + 2, p.y, pw - 4, 2.5, '#ffedd5', 0.78);
+        for (let sx = p.x1 + 36; sx < p.x2 - 8; sx += 36) line(sx, p.y + 2, sx, p.y + ph - 1, 'rgba(62,32,20,0.42)', 1, 1);
+        // Sugerencia sutil de barandal de herrería en balcones amplios
+        if (p.kind !== 'stair' && pw >= 150) {
+          line(p.x1 + 8, p.y - 10, p.x2 - 8, p.y - 10, 'rgba(28,20,34,0.38)', 1, 1.4);
+          for (let rx = p.x1 + 18; rx < p.x2 - 12; rx += 22) line(rx, p.y - 10, rx, p.y, 'rgba(28,20,34,0.32)', 1, 1.1);
+        }
         continue;
       }
       if (p.hidden && !(sc && sc.missingArt)) continue; // cornisa pintada en el propio fondo
@@ -3057,6 +3125,24 @@
       const skin = room ? (p.theme === 'alcantarilla' ? 'stone_moss' : 'concrete') : (p.skin || (sc && sc.skin) || (p.theme === 'escuela' ? 'concrete' : 'stone_rocks'));
       if (p.kind === 'stair') { drawStep(p, skin); continue; }
       if (p.kind === 'moving' && p.look) { drawLookPlatform(p, T, G); continue; }
+      if (p.kind === 'moving' && (p.theme === 'espacial' || (sc && sc.theme === 'espacial'))) {
+        // Plataforma flotante sci-fi anti-gravedad con núcleo cyan/violeta y propulsores gemelos
+        const flick = 0.72 + 0.28 * Math.sin(T * 24 + x * 0.1);
+        for (const tx of [x + 18, x + w - 18]) {
+          const tg = ctx.createLinearGradient(0, y + 12, 0, y + 12 + 24 * flick);
+          tg.addColorStop(0, 'rgba(94,234,255,0.85)'); tg.addColorStop(0.5, 'rgba(139,92,246,0.45)'); tg.addColorStop(1, 'rgba(56,189,248,0)');
+          ctx.fillStyle = tg;
+          ctx.beginPath(); ctx.moveTo(tx - 8, y + 11); ctx.lineTo(tx + 8, y + 11); ctx.lineTo(tx, y + 12 + 26 * flick); ctx.closePath(); ctx.fill();
+        }
+        const hg = ctx.createLinearGradient(0, y, 0, y + 13);
+        hg.addColorStop(0, '#cbd5e1'); hg.addColorStop(0.45, '#475569'); hg.addColorStop(1, '#0f172a');
+        fillRR(x, y, w, 13, 5, hg);
+        fillRect(x + 8, y + 5, w - 16, 3, '#38bdf8', 0.92);
+        fillRect(x + 14, y + 1, w - 28, 2, '#f0f9ff', 0.75);
+        circle(x + 6, y + 6.5, 2.2, '#a855f7', 0.9);
+        circle(x + w - 6, y + 6.5, 2.2, '#a855f7', 0.9);
+        continue;
+      }
       if (p.kind === 'moving') {
         if (drawSkinned('hazard', x, x + w, y, SKIN_H.moving)) { line(x + 7, y + SKIN_H.moving + 1, x + w - 7, y + SKIN_H.moving + 1, '#9fffe8', 0.45, 1); continue; }
       } else if (drawSkinned(skin, x, x + w, y, room ? SKIN_H.room : p.sector ? SKIN_H.side : SKIN_H.floor)) continue;
@@ -3414,6 +3500,26 @@
     const E = G.run && G.run.espacialOrbital;
     if (G.missionId !== 'espacial' || !E || G.room) return;
     const yMin = V.y1 - 140, yMax = V.y2 + 140;
+    const wk = weatherK();
+
+    // Estrellas fugaces sutiles en el horizonte orbital (respeta weatherFx)
+    if (wk > 0 && !lowGfx()) {
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const cycle = (T * 0.28 + i * 0.37) % 1;
+        if (cycle > 0.22) continue;
+        const p = cycle / 0.22;
+        const sx = V.x1 + ((i * 317 + 140) % Math.max(240, V.x2 - V.x1)) - p * 180;
+        const sy = V.y1 + ((i * 193 + 60) % Math.max(180, (V.y2 - V.y1) * 0.65)) + p * 85;
+        const sg = ctx.createLinearGradient(sx, sy, sx + 56, sy - 26);
+        sg.addColorStop(0, 'rgba(224,242,254,' + (0.85 * Math.sin(p * Math.PI) * wk).toFixed(2) + ')');
+        sg.addColorStop(1, 'rgba(125,211,252,0)');
+        ctx.strokeStyle = sg; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 56, sy - 26); ctx.stroke();
+        circle(sx, sy, 2, '#ffffff', 0.9 * Math.sin(p * Math.PI) * wk);
+      }
+      ctx.restore();
+    }
 
     // 1) Aros de Impulso Gravitacional
     for (const r of E.boostRings) {
@@ -3422,11 +3528,18 @@
       const used = r.used;
       ctx.save();
       ctx.translate(r.x, r.y);
-      ctx.strokeStyle = 'rgba(7,12,26,0.75)';
-      ctx.lineWidth = 8;
+      if (!lowGfx()) {
+        const rg = ctx.createRadialGradient(0, 0, r.r * 0.2, 0, 0, r.r * 1.35);
+        rg.addColorStop(0, used ? 'rgba(158,247,199,0.2)' : 'rgba(76,236,255,0.26)');
+        rg.addColorStop(1, 'rgba(76,236,255,0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(0, 0, r.r * 1.35, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(7,12,26,0.45)';
+      ctx.lineWidth = 6.5;
       ctx.beginPath(); ctx.ellipse(0, 0, r.r + pulse, r.r * 0.58 + pulse * 0.5, Math.sin(T * 1.4 + r.phase) * 0.16, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = used ? '#9ef7c7' : '#4cecff';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 3.8;
       ctx.beginPath(); ctx.ellipse(0, 0, r.r + pulse, r.r * 0.58 + pulse * 0.5, Math.sin(T * 1.4 + r.phase) * 0.16, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = used ? '#ffffff' : '#c084ff';
       ctx.lineWidth = 1.6;
@@ -3890,21 +4003,23 @@
     ctx.restore();
   }
 
-  /* V60.12 · Vida Tapatía Interactiva (Misión 2 · Guadalajara): guirnaldas de focos/sombrillas,
-     carritos de tejuino/tortas ahogadas, bocinas de mariachi, paradas Ruta 6, huacales y toldos. */
+  /* V60.12/V60.23 · Vida Tapatía Interactiva (Guadalajara Reinventada): guirnaldas de focos/sombrillas,
+     carritos artesanales, bocinas de mariachi, tótem Mi Movilidad R6, huacales, toldos y Globos de Cantoya. */
   function drawGuadalajaraTapatio(G, V, T) {
     const D = G.run && G.run.guadalajaraTapatio;
     if (G.missionId !== 'guadalajara' || !D || G.room) return;
     const yMin = V.y1 - 180, yMax = V.y2 + 180;
+    const wk = weatherK();
+    const glowOk = !lowGfx() && wk > 0;
 
-    // 1) Guirnaldas de focos cálidos y sombrillas tapatías
+    // 1) Guirnaldas de focos cálidos y sombrillas tapatías con halos suaves
     const umbCols = ['#ec4899', '#f59e0b', '#06b6d4', '#a855f7', '#22c55e', '#f43f5e'];
     for (const lg of D.lights) {
       if (lg.y + lg.sag < yMin || lg.y - 40 > yMax) continue;
       const span = lg.x2 - lg.x1, steps = 12;
       ctx.save();
-      ctx.strokeStyle = 'rgba(20,16,28,0.58)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(20,14,28,0.55)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       for (let i = 0; i <= steps; i++) {
         const u = i / steps;
@@ -3920,123 +4035,227 @@
         if (lg.umbrellas) {
           const col = umbCols[(lg.seed + i) % umbCols.length];
           ctx.fillStyle = col;
-          ctx.strokeStyle = 'rgba(15,12,24,0.6)';
-          ctx.lineWidth = 1.1;
-          ctx.beginPath(); ctx.arc(x, y + 12, 13, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-          line(x, y, x, y + 15, '#fef3c7', 0.85, 1.4);
+          ctx.beginPath(); ctx.arc(x, y + 12, 13, Math.PI, 0); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.28)';
+          ctx.beginPath(); ctx.arc(x - 3, y + 10, 6.5, Math.PI, Math.PI * 1.6); ctx.closePath(); ctx.fill();
+          line(x, y, x, y + 15, '#fef3c7', 0.88, 1.3);
         } else {
-          const glow = 0.65 + 0.35 * Math.sin(T * 4 + lg.seed + i);
-          ctx.fillStyle = 'rgba(255,216,102,' + (0.25 * glow) + ')';
-          ctx.beginPath(); ctx.arc(x, y + 5, 9, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#fff5cc';
-          ctx.beginPath(); ctx.arc(x, y + 5, 3.2, 0, Math.PI * 2); ctx.fill();
+          const glow = 0.72 + 0.28 * Math.sin(T * 3.8 + lg.seed + i);
+          if (glowOk) {
+            const bg = ctx.createRadialGradient(x, y + 5, 1, x, y + 5, ultraGfx() ? 18 : 13);
+            bg.addColorStop(0, 'rgba(255,222,125,' + (0.38 * glow * wk).toFixed(2) + ')');
+            bg.addColorStop(1, 'rgba(255,180,75,0)');
+            ctx.fillStyle = bg;
+            ctx.beginPath(); ctx.arc(x, y + 5, ultraGfx() ? 18 : 13, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = '#fff8dc';
+          ctx.beginPath(); ctx.arc(x, y + 5, 3, 0, Math.PI * 2); ctx.fill();
         }
       }
       ctx.restore();
     }
 
-    // 2) Toldos Tapatíos saltarines
+    // 2) Toldos Tapatíos saltarines con pliegues y flecos festivos
     for (const aw of D.awnings) {
       if (aw.y < yMin || aw.y > yMax) continue;
-      const sq = aw.squish * 5, mw = aw.w, mh = 15 - sq;
+      const sq = aw.squish * 5, mw = aw.w, mh = 16 - sq;
       const mx = aw.x - mw / 2, my = aw.y - mh;
       ctx.save();
-      fillRR(mx - 2, my - 2, mw + 4, mh + 3, 6, '#120f1e');
+      // Sombra bajo el toldo y brazos de herrería
+      ellipse(aw.x, aw.y + 3, mw * 0.48, 5, 'rgba(14,10,24,0.38)');
+      line(mx + 4, aw.y + 1, mx + 12, my + mh, '#2d2438', 0.9, 2.2);
+      line(mx + mw - 4, aw.y + 1, mx + mw - 12, my + mh, '#2d2438', 0.9, 2.2);
+      const ag = ctx.createLinearGradient(0, my, 0, my + mh);
+      ag.addColorStop(0, '#ffffff44'); ag.addColorStop(0.28, aw.color); ag.addColorStop(1, '#1e1026aa');
       fillRR(mx, my, mw, mh, 5, aw.color);
-      for (let k = 0; k < 4; k++) fillRect(mx + 6 + k * 15, my + 2, 6, mh - 4, 'rgba(255,255,255,0.34)');
-      ctx.fillStyle = '#fef9c3';
-      ctx.beginPath(); ctx.moveTo(aw.x, my - 8); ctx.lineTo(aw.x + 6, my - 2); ctx.lineTo(aw.x - 6, my - 2); ctx.closePath(); ctx.fill();
+      fillRR(mx, my, mw, mh, 5, ag);
+      for (let k = 0; k < 4; k++) fillRect(mx + 6 + k * 15, my + 2, 6, mh - 5, 'rgba(255,255,255,0.36)');
+      // Festón / olán inferior
+      for (let fx = mx + 5; fx < mx + mw - 4; fx += 10) {
+        ctx.fillStyle = (Math.floor(fx) % 20 === 0) ? '#fef3c7' : aw.color;
+        ctx.beginPath(); ctx.arc(fx, my + mh, 4.8, 0, Math.PI); ctx.fill();
+      }
+      const bounceP = 0.55 + 0.45 * Math.sin(T * 5 + aw.x * 0.05);
+      tri(aw.x, my - 9 - bounceP * 2, aw.x + 5, my - 3 - bounceP * 2, aw.x - 5, my - 3 - bounceP * 2, '#fef08a', 0.85);
       ctx.restore();
     }
 
-    // 3) Carritos de Tejuino y Tortas Ahogadas
+    // 3) Carrito artesanal de Tejuino / Tortas Ahogadas / Elotes
     for (const st of D.stalls) {
       if (st.y < yMin || st.y > yMax) continue;
-      const x = st.x - 24, y = st.y - 46;
+      const x = st.x - 26, y = st.y - 48;
       ctx.save();
-      // Rueditas
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(st.x - 14, st.y - 5, 6, 0, Math.PI * 2); ctx.arc(st.x + 14, st.y - 5, 6, 0, Math.PI * 2); ctx.fill();
-      // Mostrador metálico
-      fillRR(x - 2, y + 16, 52, 26, 4, '#111827');
-      fillRR(x, y + 18, 48, 22, 3, st.used ? '#475569' : '#f8fafc');
-      fillRect(x + 2, y + 24, 44, 8, st.used ? '#64748b' : st.stripe);
-      // Postes y toldo a rayas
-      line(x + 3, y + 18, x + 3, y - 4, '#cbd5e1', 0.95, 2.4);
-      line(x + 45, y + 18, x + 45, y - 4, '#cbd5e1', 0.95, 2.4);
-      fillRR(x - 5, y - 10, 58, 12, 4, '#111827');
-      fillRR(x - 3, y - 8, 54, 8, 3, st.stripe);
-      for (let k = 0; k < 4; k++) fillRect(x + k * 14, y - 8, 7, 8, st.accent);
+      ellipse(st.x, st.y + 1, 28, 5, 'rgba(14,10,22,0.42)');
+      // Ruedas de madera con rayos metálicos
+      for (const wx of [st.x - 16, st.x + 16]) {
+        circle(wx, st.y - 6, 7.5, '#1f1612');
+        circle(wx, st.y - 6, 5.5, '#8c5a35');
+        for (let sp = 0; sp < 4; sp++) {
+          const ang = sp * Math.PI / 4;
+          line(wx - Math.cos(ang) * 5, st.y - 6 - Math.sin(ang) * 5, wx + Math.cos(ang) * 5, st.y - 6 + Math.sin(ang) * 5, '#d4af37', 0.78, 1);
+        }
+        circle(wx, st.y - 6, 2, '#facc15');
+      }
+      // Cuerpo de madera barnizada y vitrina
+      const wg = ctx.createLinearGradient(x, y + 18, x, y + 42);
+      wg.addColorStop(0, st.used ? '#64748b' : '#b87644');
+      wg.addColorStop(1, st.used ? '#334155' : '#5e351c');
+      fillRR(x, y + 18, 52, 24, 3.5, wg);
+      fillRect(x + 2, y + 18, 48, 3, st.used ? '#94a3b8' : '#e3c08d');
+      fillRect(x + 2, y + 26, 48, 9, st.used ? '#475569' : st.stripe);
+      fillRect(x + 4, y + 28, 44, 1.8, st.accent, 0.9);
+      for (let slat = 12; slat < 44; slat += 12) line(x + slat, y + 36, x + slat, y + 41, 'rgba(30,16,8,0.45)', 1, 1);
+      // Vitrina de vidrio con reflejo diagonal
+      fillRR(x + 5, y + 9, 42, 9, 2, 'rgba(224,242,254,0.28)');
+      line(x + 10, y + 17, x + 18, y + 10, 'rgba(255,255,255,0.55)', 1, 1.6);
+      // Postes de latón y toldo curvo a rayas
+      line(x + 3, y + 18, x + 3, y - 5, '#d4af37', 0.95, 2.2);
+      line(x + 49, y + 18, x + 49, y - 5, '#d4af37', 0.95, 2.2);
+      const canopyG = ctx.createLinearGradient(0, y - 12, 0, y + 1);
+      canopyG.addColorStop(0, st.stripe); canopyG.addColorStop(1, '#2b1224');
+      fillRR(x - 5, y - 11, 62, 11, 4, canopyG);
+      for (let k = 0; k < 4; k++) fillRect(x - 1 + k * 14, y - 10, 7, 9, st.accent, 0.9);
+      for (let fx = x; fx < x + 54; fx += 9) {
+        ctx.fillStyle = st.stripe;
+        ctx.beginPath(); ctx.arc(fx, y, 4.2, 0, Math.PI); ctx.fill();
+      }
       if (!st.used) {
-        // Olla de barro / tejuino + vaporcito
-        ctx.fillStyle = '#b45309';
-        ctx.beginPath(); ctx.arc(st.x, y + 14, 7.5, 0, Math.PI * 2); ctx.fill();
-        const vap = Math.sin(T * 4 + st.steamPhase) * 3;
-        ring(st.x + vap, y + 1, 5, 3, '#fffbeb', 0.65, 1.4);
+        // Focos cálidos + olla de barro con vapor
+        if (glowOk) {
+          const sg = ctx.createRadialGradient(st.x, y + 4, 2, st.x, y + 4, 26);
+          sg.addColorStop(0, 'rgba(255,214,120,0.42)'); sg.addColorStop(1, 'rgba(255,180,75,0)');
+          ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(st.x, y + 4, 26, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#a04910';
+        ctx.beginPath(); ctx.arc(st.x, y + 14, 7.2, 0, Math.PI * 2); ctx.fill();
+        fillRect(st.x - 5, y + 8, 10, 2.2, '#f59e0b');
+        const vap = Math.sin(T * 3.8 + st.steamPhase) * 3.2;
+        ring(st.x + vap, y + 2 - ((T * 10 + st.steamPhase * 4) % 9), 4, 2.4, '#fffbeb', 0.52, 1.3);
+        ring(st.x - vap * 0.6, y - 4 - ((T * 10 + st.steamPhase * 4) % 9), 3, 2, '#fffbeb', 0.32, 1.1);
       }
       ctx.restore();
     }
 
-    // 4) Bocinas de Mariachi con sombrero charro
+    // 4) Bocina de Mariachi barnizada con sombrero charro bordado
     for (const m of D.mariachis) {
       if (m.y < yMin || m.y > yMax) continue;
       ctx.save();
-      // Bocina sobre pedestal
-      fillRR(m.x - 14, m.y - 34, 28, 34, 4, '#0f172a');
-      fillRR(m.x - 12, m.y - 32, 24, 30, 3, m.played ? '#312e81' : '#1e293b');
-      ctx.fillStyle = m.played ? '#fde047' : '#94a3b8';
-      ctx.beginPath(); ctx.arc(m.x, m.y - 17, 7.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(m.x, m.y - 17, 3, 0, Math.PI * 2); ctx.fill();
-      // Sombrero charro encima
-      ctx.fillStyle = '#111827';
-      ctx.beginPath(); ctx.ellipse(m.x, m.y - 35, 19, 5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.ellipse(m.x, m.y - 35, 17, 3.8, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#1f2937';
-      ctx.beginPath(); ctx.arc(m.x, m.y - 37, 8, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ellipse(m.x, m.y + 1, 18, 4.5, 'rgba(12,8,22,0.42)');
+      const cabG = ctx.createLinearGradient(m.x - 14, 0, m.x + 14, 0);
+      cabG.addColorStop(0, '#4c2614'); cabG.addColorStop(0.5, '#2b1610'); cabG.addColorStop(1, '#1a0f0c');
+      fillRR(m.x - 14, m.y - 34, 28, 34, 4, cabG);
+      fillRect(m.x - 12, m.y - 32, 24, 2.5, '#d4af37', 0.8);
+      fillRect(m.x - 12, m.y - 4, 24, 2.5, '#d4af37', 0.8);
+      // Cono dorado trenzado
+      ctx.fillStyle = m.played ? '#facc15' : '#cbd5e1';
+      ctx.beginPath(); ctx.arc(m.x, m.y - 17, 8.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#181224';
+      ctx.beginPath(); ctx.arc(m.x, m.y - 17, 4.2, 0, Math.PI * 2); ctx.fill();
+      ring(m.x, m.y - 17, 9.5, 9.5, '#d4af37', 0.82, 1.3);
+      // Sombrero charro de gala con bordado plateado/dorado
+      ctx.fillStyle = '#16111c';
+      ctx.beginPath(); ctx.ellipse(m.x, m.y - 35, 21, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(m.x, m.y - 35, 18, 4.1, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#241b30';
+      ctx.beginPath(); ctx.arc(m.x, m.y - 37, 8.5, Math.PI, 0); ctx.closePath(); ctx.fill();
+      fillRect(m.x - 7, m.y - 38.5, 14, 2.2, '#e11d48');
       if (m.waveT > 0) {
-        const a = Math.min(0.85, m.waveT);
-        ring(m.x, m.y - 24, m.waveR, m.waveR, '#fde047', a, 2.5);
-        ring(m.x, m.y - 24, Math.max(8, m.waveR - 24), Math.max(8, m.waveR - 24), '#c084fc', a * 0.75, 1.8);
+        const a = Math.min(0.88, m.waveT);
+        ring(m.x, m.y - 24, m.waveR, m.waveR, '#fde047', a, 2.8);
+        ring(m.x, m.y - 24, Math.max(8, m.waveR - 22), Math.max(8, m.waveR - 22), '#c084fc', a * 0.72, 1.8);
       }
       ctx.restore();
     }
 
-    // 5) Paradas Exprés Ruta 6
+    // 5) Tótem iluminado Mi Movilidad · Parada Exprés Ruta 6
     for (const s of D.stops) {
       if (s.y < yMin || s.y > yMax) continue;
       ctx.save();
-      line(s.x, s.y, s.x, s.y - 46, '#cbd5e1', 0.95, 3.5);
-      fillRR(s.x - 16, s.y - 62, 32, 22, 5, '#0f172a');
-      fillRR(s.x - 14, s.y - 60, 28, 18, 4, s.checked ? '#16a34a' : '#0284c7');
-      text('R6', s.x, s.y - 51, 9.5, '#fef08a', 'center', 900);
+      ellipse(s.x, s.y + 1, 14, 3.8, 'rgba(10,12,24,0.42)');
+      const postG = ctx.createLinearGradient(s.x - 5, 0, s.x + 5, 0);
+      postG.addColorStop(0, '#94a3b8'); postG.addColorStop(0.5, '#e2e8f0'); postG.addColorStop(1, '#475569');
+      fillRR(s.x - 4, s.y - 46, 8, 46, 2, postG);
+      // Cabezal LED moderno
+      fillRR(s.x - 16, s.y - 68, 32, 26, 6, '#0f172a');
+      const badgeCol = s.checked ? '#16a34a' : '#0284c7';
+      fillRR(s.x - 14, s.y - 66, 28, 22, 5, badgeCol);
+      fillRect(s.x - 12, s.y - 49, 24, 3, 'rgba(255,255,255,0.4)');
+      text('R6', s.x, s.y - 56, 10.2, '#fef08a', 'center', 900);
       if (!s.checked) {
-        const p = 0.5 + 0.5 * Math.sin(T * 5 + s.pulse);
-        ring(s.x, s.y - 51, 18 + p * 5, 12 + p * 3, '#38bdf8', 0.55, 1.5);
+        const p = 0.5 + 0.5 * Math.sin(T * 4.5 + s.pulse);
+        if (glowOk) {
+          const tg = ctx.createRadialGradient(s.x, s.y - 55, 4, s.x, s.y - 55, 28 + p * 8);
+          tg.addColorStop(0, 'rgba(56,189,248,0.34)'); tg.addColorStop(1, 'rgba(56,189,248,0)');
+          ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(s.x, s.y - 55, 28 + p * 8, 0, Math.PI * 2); ctx.fill();
+        }
+        ring(s.x, s.y - 55, 19 + p * 4, 15 + p * 3, '#7dd3fc', 0.58, 1.5);
       }
       ctx.restore();
     }
 
-    // 6) Huacales de Naranjas
+    // 6) Huacal de Naranjas de madera con listones y brillo cítrico
     for (const cr of D.crates) {
       if (cr.smashed || cr.y < yMin || cr.y > yMax) continue;
-      const x = cr.x - 16, y = cr.y - 24;
+      const x = cr.x - 17, y = cr.y - 25;
       ctx.save();
-      fillRR(x - 2, y - 2, 36, 26, 3, '#1c1208');
-      fillRR(x, y, 32, 24, 2, '#b45309');
-      for (let r = 0; r < 3; r++) fillRect(x + 2, y + 3 + r * 7, 28, 3, '#d97706');
-      // Naranjas asomando arriba
+      ellipse(cr.x, cr.y + 1, 20, 4, 'rgba(18,10,8,0.42)');
+      // Naranjas apiladas con hojitas verdes
       for (let k = -1; k <= 1; k++) {
-        ctx.fillStyle = '#fb923c';
-        ctx.beginPath(); ctx.arc(cr.x + k * 8, y - 2, 5.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fed7aa';
-        ctx.beginPath(); ctx.arc(cr.x + k * 8 - 1.5, y - 3.5, 1.8, 0, Math.PI * 2); ctx.fill();
+        const ox = cr.x + k * 8.5, oy = y - 2 + Math.abs(k) * 1.5;
+        ctx.fillStyle = '#ea580c'; ctx.beginPath(); ctx.arc(ox, oy, 5.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fb923c'; ctx.beginPath(); ctx.arc(ox - 1, oy - 1, 4.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffedd5'; ctx.beginPath(); ctx.arc(ox - 2, oy - 2.6, 1.5, 0, Math.PI * 2); ctx.fill();
+        ellipse(ox + 3, oy - 5, 3, 1.4, '#22c55e', 0.9);
       }
+      fillRR(x, y, 34, 24, 2.5, '#7c3f12');
+      for (let r = 0; r < 3; r++) {
+        fillRect(x + 2, y + 3 + r * 7, 30, 4, '#d9934a');
+        fillRect(x + 2, y + 3 + r * 7, 30, 1.2, '#f5cba0', 0.6);
+      }
+      for (const nx of [x + 4, x + 28]) for (let r = 0; r < 3; r++) circle(nx, y + 5 + r * 7, 0.9, '#3b1d0a');
       ctx.restore();
     }
 
-    // 7) Notas musicales y pétalos de jacaranda
+    // 7) Globos de Cantoya / Faroles Tapatíos (recargan dash aéreo y encienden la Fiesta)
+    for (const l of D.lanterns || []) {
+      if (l.y < yMin - 120 || l.y > yMax + 120) continue;
+      const flick = 0.8 + 0.2 * Math.sin(T * 7 + l.bobPhase);
+      ctx.save();
+      if (glowOk) {
+        const rad = (l.lit ? 42 : 30) * (ultraGfx() ? 1.2 : 1) * wk;
+        const lg = ctx.createRadialGradient(l.x, l.y, 2, l.x, l.y, rad);
+        lg.addColorStop(0, l.lit ? 'rgba(255,232,140,0.58)' : 'rgba(255,204,112,0.36)');
+        lg.addColorStop(0.5, l.lit ? 'rgba(245,158,11,0.2)' : 'rgba(236,72,153,0.12)');
+        lg.addColorStop(1, 'rgba(255,158,11,0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath(); ctx.arc(l.x, l.y, rad, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = l.lit ? Math.max(0.25, 1 - l.riseT * 0.14) : 1;
+      // Cuerpo del globo de papel acanalado
+      const bg = ctx.createRadialGradient(l.x, l.y + 3, 2, l.x, l.y, 17);
+      bg.addColorStop(0, '#fffbeb'); bg.addColorStop(0.55, l.lit ? '#fbbf24' : l.color); bg.addColorStop(1, '#581c87');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.moveTo(l.x - 10, l.y - 14);
+      ctx.quadraticCurveTo(l.x, l.y - 20, l.x + 10, l.y - 14);
+      ctx.quadraticCurveTo(l.x + 16, l.y, l.x + 7, l.y + 13);
+      ctx.lineTo(l.x - 7, l.y + 13);
+      ctx.quadraticCurveTo(l.x - 16, l.y, l.x - 10, l.y - 14);
+      ctx.closePath();
+      ctx.fill();
+      // Costillas de papel y flama interior
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(l.x, l.y - 1, 5.5, 13.5, 0, 0, Math.PI * 2); ctx.stroke();
+      circle(l.x, l.y + 4, 3.6 * flick, '#fffbeb', 0.95);
+      // Borla dorada
+      line(l.x, l.y + 13, l.x, l.y + 20, '#facc15', 0.9, 1.5);
+      circle(l.x, l.y + 21, 2, '#f59e0b');
+      if (!l.lit) ring(l.x, l.y, 20 + Math.sin(T * 4 + l.bobPhase) * 2.5, 22 + Math.sin(T * 4 + l.bobPhase) * 2.5, '#fde68a', 0.48, 1.2);
+      ctx.restore();
+    }
+
+    // 8) Notas musicales y pétalos de jacaranda
     for (const n of D.notes) {
       if (n.y < yMin || n.y > yMax) continue;
       ctx.save();
@@ -4056,10 +4275,11 @@
     }
   }
 
-  /* V60.12 · HUD compacto Tapatío (tejuinos, mariachis, paradas R6, huacales y barra ¡FIESTA TAPATÍA!). */
+  /* V60.12/V60.23 · HUD compacto Tapatío (incluye Globos de Cantoya y respeta hudGuide). */
   function drawGuadalajaraHud(G, T) {
     const D = G.run && G.run.guadalajaraTapatio;
     if (G.missionId !== 'guadalajara' || !D || G.state !== 'playing' || G.room) return;
+    if (ropt.hudGuide === 'minimal') return;
     // V60.19 · Evita doble HUD en Barranca Verde y Metro Línea 3 (donde manda drawHuentitanMetroHud).
     const HM = G.run && G.run.huentitanMetro;
     if (HM && HM.active && (HM.barranca.scenes.includes(G.tramo) || HM.metro.scenes.includes(G.tramo))) return;
@@ -4067,8 +4287,8 @@
     if (W < 340) return;
     const fiestaOn = D.fiestaT > 0;
     const compact = W < 740;
-    const bw = compact ? Math.min(W - 28, 274) : 338;
-    const bh = compact ? 44 : 48;
+    const bw = compact ? Math.min(W - 22, 294) : 372;
+    const bh = compact ? 44 : 50;
     const bx = Math.round((W - bw) / 2);
     const by = compact ? 74 : 14;
     const bannerEl = typeof document !== 'undefined' && document.getElementById ? document.getElementById('banner') : null;
@@ -4083,14 +4303,15 @@
       rr(bx, by, bw, bh, 11); ctx.stroke();
 
       const rowY = by + (compact ? 14 : 16);
-      const summary = '🥤 ' + D.stallsGot + '/' + D.stalls.length + '   🎺 ' + D.mariachisPlayed + '/' + D.mariachis.length + '   🚏 ' + D.stopsChecked + '/' + D.stops.length + (D.cratesSmashed ? '   🍊 ' + D.cratesSmashed : '') + (D.streak > 1 ? '   ×' + D.streak : '');
-      text(summary, bx + bw / 2, rowY, compact ? 9.6 : 11, fiestaOn ? '#fff2a8' : '#f5edff', 'center', 900);
+      const lanTxt = (D.lanterns && D.lanterns.length) ? '   🏮 ' + (D.lanternsLit || 0) + '/' + D.lanterns.length : '';
+      const summary = '🥤 ' + D.stallsGot + '/' + D.stalls.length + '   🎺 ' + D.mariachisPlayed + '/' + D.mariachis.length + '   🚏 ' + D.stopsChecked + '/' + D.stops.length + lanTxt + (D.cratesSmashed ? '   🍊 ' + D.cratesSmashed : '') + (D.streak > 1 ? '   ×' + D.streak : '');
+      text(summary, bx + bw / 2, rowY, compact ? 9.2 : 10.6, fiestaOn ? '#fff2a8' : '#f5edff', 'center', 900);
 
-      const gx = bx + 12, gy = by + (compact ? 26 : 29), gw = bw - 24, gh = 10;
+      const gx = bx + 12, gy = by + (compact ? 26 : 30), gw = bw - 24, gh = 10;
       fillRR(gx, gy, gw, gh, 5, 'rgba(255,255,255,0.16)');
       const frac = fiestaOn ? Math.max(0, Math.min(1, D.fiestaT / 9)) : Math.max(0, Math.min(1, D.fiesta / (D.fiestaMax || 100)));
       if (frac > 0.01) fillRR(gx, gy, Math.max(6, gw * frac), gh, 5, fiestaOn ? '#ffd84d' : '#a855f7');
-      const lbl = fiestaOn ? '★ ¡FIESTA TAPATÍA ×2! ★' : '🎺 FIESTA TAPATÍA';
+      const lbl = fiestaOn ? '★ ¡FIESTA TAPATÍA ×2! ★' : (G.runGdlRoute === 'epica' ? '★ TOUR ÉPICO · FIESTA TAPATÍA' : '🎺 FIESTA TAPATÍA');
       const darkLabel = fiestaOn || frac > 0.68;
       if (!darkLabel) {
         ctx.font = '900 7.6px system-ui,-apple-system,Segoe UI,sans-serif';
@@ -4111,106 +4332,154 @@
         ctx.fillStyle = D.calloutColor || '#fde047';
         ctx.fillText(D.callout, W / 2, cy);
         ctx.globalAlpha = 1;
+      } else if (ropt.hudGuide === 'completo' && !compact && G.world && G.world.scenes[G.tramo]) {
+        const scName = G.world.scenes[G.tramo].label || '';
+        text('DISTRITO ' + (G.tramo + 1) + '/' + G.world.scenes.length + ' · ' + scName, bx + bw / 2, by + bh + 12, 9, '#f5d0fe', 'center', 800);
       }
     }
     ctx.restore();
   }
 
-  /* V60.13 · Aventura Abisal Interactiva (Misión 3 · El Submarino): columnas de burbujas,
-     ostras con perlas abisales, aros de corriente turbo, cofres hundidos y caracolas sónicas. */
+  /* V60.13/V60.23 · Aventura Abisal Interactiva: portales de burbuja bioluminiscentes, ostras nácar 3D,
+     cofres dorados y caracolas en espiral rosada sin contornos negros planos. */
   function drawSubmarinoAbisal(G, V, T) {
     const M = G.run && G.run.submarinoAbisal;
     if (G.missionId !== 'submarino' || !M || G.room) return;
     const yMin = V.y1 - 180, yMax = V.y2 + 180;
+    const wk = weatherK();
+    const glowOk = !lowGfx() && wk > 0;
 
     // 1) Columnas de burbujas bioluminiscentes en zonas sumergidas
     for (const v of M.vents) {
       if (v.y < yMin || v.y - v.h > yMax) continue;
       ctx.save();
       const grad = ctx.createLinearGradient(v.x, v.y, v.x, v.y - v.h);
-      grad.addColorStop(0, 'rgba(34,211,238,0.22)');
+      grad.addColorStop(0, 'rgba(34,211,238,0.28)');
+      grad.addColorStop(0.55, 'rgba(56,189,248,0.12)');
       grad.addColorStop(1, 'rgba(34,211,238,0)');
       ctx.fillStyle = grad;
-      ctx.fillRect(v.x - 16, v.y - v.h, 32, v.h);
+      ctx.fillRect(v.x - 18, v.y - v.h, 36, v.h);
       for (let i = 0; i < 6; i++) {
         const u = ((T * 0.45 + v.phase * 0.2 + i / 6) % 1);
         const bx = v.x + Math.sin(T * 3 + i + v.phase) * 9;
         const by = v.y - u * v.h;
-        ring(bx, by, 3 + (i % 3) * 1.5, 3 + (i % 3) * 1.5, v.col, (1 - u) * 0.65, 1.3);
+        const br = 3 + (i % 3) * 1.6;
+        ring(bx, by, br, br, v.col, (1 - u) * 0.65, 1.3);
+        circle(bx - br * 0.3, by - br * 0.3, br * 0.28, '#e0f2fe', (1 - u) * 0.72);
       }
       ctx.restore();
     }
 
-    // 2) Aros de Corriente Turbo
+    // 2) Portales de Burbuja Bioluminiscente (sin contorno negro grueso)
     for (const r of M.rings) {
       if (r.y < yMin || r.y > yMax) continue;
-      const pulse = Math.sin(T * 4.5 + r.phase) * 2.6;
+      const pulse = Math.sin(T * 4.2 + r.phase) * 2.5;
+      const tilt = Math.sin(T * 1.4 + r.phase) * 0.14;
+      const rx = r.r + pulse, ry = r.r * 0.62 + pulse * 0.4;
       ctx.save();
       ctx.translate(r.x, r.y);
-      ctx.strokeStyle = 'rgba(6,18,32,0.75)';
-      ctx.lineWidth = 7.5;
-      ctx.beginPath(); ctx.ellipse(0, 0, r.r + pulse, r.r * 0.62 + pulse * 0.4, Math.sin(T * 1.5 + r.phase) * 0.14, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = r.used ? '#6ee7b7' : '#38bdf8';
-      ctx.lineWidth = 3.8;
-      ctx.beginPath(); ctx.ellipse(0, 0, r.r + pulse, r.r * 0.62 + pulse * 0.4, Math.sin(T * 1.5 + r.phase) * 0.14, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.ellipse(0, 0, r.r * 0.7, r.r * 0.4, Math.sin(T * 1.5 + r.phase) * 0.14, 0, Math.PI * 2); ctx.stroke();
+      ctx.rotate(tilt);
+      if (glowOk) {
+        const rg = ctx.createRadialGradient(0, 0, rx * 0.25, 0, 0, rx * 1.35);
+        rg.addColorStop(0, r.used ? 'rgba(110,231,183,0.16)' : 'rgba(56,189,248,0.28)');
+        rg.addColorStop(0.7, r.used ? 'rgba(16,185,129,0.08)' : 'rgba(167,139,250,0.14)');
+        rg.addColorStop(1, 'rgba(56,189,248,0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.ellipse(0, 0, rx * 1.35, ry * 1.35, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = r.used ? 'rgba(110,231,183,0.1)' : 'rgba(125,211,252,0.14)';
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = r.used ? 'rgba(110,231,183,0.85)' : 'rgba(56,189,248,0.9)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(224,242,254,0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.84, ry * 0.8, 0, Math.PI * 1.08, Math.PI * 1.68); ctx.stroke();
+      // Micro-burbujas orbitando el portal
+      for (let k = 0; k < 3; k++) {
+        const a = T * 2.1 + r.phase + k * 2.094;
+        circle(Math.cos(a) * rx, Math.sin(a) * ry, 2.5, '#e0f2fe', 0.78);
+      }
       ctx.restore();
     }
 
-    // 3) Ostras con Perlas Abisales
+    // 3) Ostras Gigantes de Nácar 3D con haz de luz
     for (const pr of M.pearls) {
       if (pr.y < yMin || pr.y > yMax) continue;
       ctx.save();
-      // Valva inferior
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.ellipse(pr.x, pr.y - 5, 20, 8, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#6366f1';
-      ctx.beginPath(); ctx.ellipse(pr.x, pr.y - 6, 17, 6.5, 0, 0, Math.PI * 2); ctx.fill();
-      // Valva superior abierta
-      ctx.fillStyle = '#818cf8';
-      ctx.beginPath(); ctx.ellipse(pr.x, pr.y - 16, 16, 7, -0.25, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ellipse(pr.x, pr.y + 1, 22, 5, 'rgba(6,16,32,0.38)');
+      // Haz suave vertical desde la perla
+      if (!pr.got && glowOk) {
+        const beam = ctx.createLinearGradient(0, pr.y - 12, 0, pr.y - 54);
+        beam.addColorStop(0, 'rgba(186,230,253,0.36)'); beam.addColorStop(1, 'rgba(186,230,253,0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath(); ctx.moveTo(pr.x - 10, pr.y - 12); ctx.lineTo(pr.x + 10, pr.y - 12); ctx.lineTo(pr.x + 20, pr.y - 54); ctx.lineTo(pr.x - 20, pr.y - 54); ctx.closePath(); ctx.fill();
+      }
+      // Valva superior estriada en nácar coral-violeta
+      const topG = ctx.createRadialGradient(pr.x - 4, pr.y - 22, 2, pr.x, pr.y - 15, 22);
+      topG.addColorStop(0, '#f5d0fe'); topG.addColorStop(0.55, '#a78bfa'); topG.addColorStop(1, '#4c1d95');
+      ctx.fillStyle = topG;
+      ctx.beginPath(); ctx.ellipse(pr.x, pr.y - 16, 18, 11, -0.18, Math.PI, 0); ctx.closePath(); ctx.fill();
+      for (let rib = -10; rib <= 10; rib += 5) line(pr.x + rib * 0.4, pr.y - 16, pr.x + rib * 1.15, pr.y - 25, 'rgba(255,255,255,0.28)', 1, 1);
+      // Valva inferior sombreada
+      const botG = ctx.createLinearGradient(0, pr.y - 11, 0, pr.y - 1);
+      botG.addColorStop(0, '#c4b5fd'); botG.addColorStop(0.5, '#6366f1'); botG.addColorStop(1, '#312e81');
+      ctx.fillStyle = botG;
+      ctx.beginPath(); ctx.ellipse(pr.x, pr.y - 6, 19, 7.5, 0, 0, Math.PI * 2); ctx.fill();
       if (!pr.got) {
-        const bob = Math.sin(T * 4 + pr.phase) * 2.5;
-        ctx.fillStyle = '#0c1828';
-        ctx.beginPath(); ctx.arc(pr.x, pr.y - 14 + bob, 9.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#e0f2fe';
-        ctx.beginPath(); ctx.arc(pr.x, pr.y - 14 + bob, 8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(pr.x - 2.5, pr.y - 16.5 + bob, 2.8, 0, Math.PI * 2); ctx.fill();
-        ring(pr.x, pr.y - 14 + bob, 14 + Math.sin(T * 5) * 2, 14 + Math.sin(T * 5) * 2, '#7dd3fc', 0.55, 1.4);
+        const bob = Math.sin(T * 4 + pr.phase) * 2.2;
+        const pg = ctx.createRadialGradient(pr.x - 2.5, pr.y - 16.5 + bob, 1, pr.x, pr.y - 14 + bob, 8.8);
+        pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.55, '#bae6fd'); pg.addColorStop(1, '#818cf8');
+        ctx.fillStyle = pg;
+        ctx.beginPath(); ctx.arc(pr.x, pr.y - 14 + bob, 8.2, 0, Math.PI * 2); ctx.fill();
+        ring(pr.x, pr.y - 14 + bob, 12.5 + Math.sin(T * 5) * 1.8, 12.5 + Math.sin(T * 5) * 1.8, '#e0f2fe', 0.52, 1.2);
       }
       ctx.restore();
     }
 
-    // 4) Cofres del Tesoro Hundido
+    // 4) Cofres Hundidos de Roble y Latón Dorado
     for (const ch of M.chests) {
       if (ch.y < yMin || ch.y > yMax) continue;
-      const x = ch.x - 18, y = ch.y - 26;
+      const x = ch.x - 19, y = ch.y - 26;
       ctx.save();
-      fillRR(x - 2, y - 2, 40, 28, 4, '#110d08');
-      fillRR(x, y, 36, 24, 3, ch.opened ? '#451a03' : '#92400e');
-      fillRect(x, y + 10, 36, 4, '#facc15');
-      fillRR(ch.x - 4, y + 8, 8, 8, 2, '#fde047');
+      ellipse(ch.x, ch.y + 1, 22, 4.5, 'rgba(6,14,28,0.42)');
+      if (ch.opened && glowOk) {
+        const tg = ctx.createRadialGradient(ch.x, y + 2, 4, ch.x, y + 2, 34);
+        tg.addColorStop(0, 'rgba(253,224,71,0.52)'); tg.addColorStop(1, 'rgba(253,224,71,0)');
+        ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(ch.x, y + 2, 34, 0, Math.PI * 2); ctx.fill();
+      }
+      const cg = ctx.createLinearGradient(0, y, 0, y + 24);
+      cg.addColorStop(0, ch.opened ? '#78350f' : '#b45309'); cg.addColorStop(1, '#451a03');
+      fillRR(x, y, 38, 24, 4, cg);
+      fillRect(x + 1, y + 9, 36, 4, '#d97706');
+      fillRect(x + 6, y, 4, 24, '#facc15', 0.85);
+      fillRect(x + 28, y, 4, 24, '#facc15', 0.85);
+      fillRR(ch.x - 4.5, y + 7, 9, 8.5, 2, '#fde047');
+      circle(ch.x, y + 11, 1.8, '#78350f');
       if (ch.opened) {
-        fillRR(x - 2, y - 10 * ch.openAnim, 40, 9, 3, '#b45309');
-        fillRect(x + 4, y + 3, 28, 6, '#fde047');
+        fillRR(x - 1, y - 11 * ch.openAnim, 40, 10, 4, '#92400e');
+        fillRect(x + 4, y + 3, 30, 6, '#fde047');
+      } else {
+        // Tapa abombada sombreada
+        fillRR(x - 1, y - 5, 40, 8, 4, '#c2650f');
+        fillRect(x + 4, y - 4, 30, 2, '#fcd34d', 0.45);
       }
       ctx.restore();
     }
 
-    // 5) Caracolas Sónicas
+    // 5) Caracolas Sónicas en espiral nácar-rosa
     for (const cn of M.conches) {
       if (cn.y < yMin || cn.y > yMax) continue;
       ctx.save();
+      ellipse(cn.x, cn.y + 1, 16, 4, 'rgba(8,14,28,0.38)');
       ctx.translate(cn.x, cn.y - 14);
-      ctx.fillStyle = '#181024';
-      ctx.beginPath(); ctx.ellipse(0, 0, 16, 12, -0.2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = cn.blown ? '#f472b6' : '#fbcfe8';
-      ctx.beginPath(); ctx.ellipse(0, 0, 14, 10, -0.2, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#db2777'; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.arc(2, 0, 6, 0, Math.PI * 1.6); ctx.stroke();
+      const sg = ctx.createRadialGradient(-3, -3, 2, 0, 0, 16);
+      sg.addColorStop(0, '#fff1f2'); sg.addColorStop(0.55, cn.blown ? '#f472b6' : '#fda4af'); sg.addColorStop(1, '#9d174d');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.ellipse(0, 0, 15, 11, -0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,241,242,0.72)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(2, 0, 6.5, 0, Math.PI * 1.6); ctx.stroke();
+      ctx.beginPath(); ctx.arc(2.5, 0.5, 3, Math.PI * 0.4, Math.PI * 1.8); ctx.stroke();
       ctx.restore();
       if (cn.waveT > 0) {
         const a = Math.min(0.85, cn.waveT);
@@ -4219,10 +4488,11 @@
       }
     }
 
-    // 6) Burbujas de acción
+    // 6) Burbujas de acción con reflejo specular
     for (const b of M.bubbles) {
       if (b.y < yMin || b.y > yMax) continue;
-      ring(b.x, b.y, b.r, b.r, b.col, Math.min(0.9, b.life), 1.5);
+      ring(b.x, b.y, b.r, b.r, b.col, Math.min(0.9, b.life), 1.4);
+      circle(b.x - b.r * 0.3, b.y - b.r * 0.3, Math.max(1, b.r * 0.25), '#ffffff', Math.min(0.75, b.life));
     }
   }
 
@@ -4605,17 +4875,43 @@
     }
   }
 
-  /* V58.6 · Barda de azotea: muro de block aplanado y pintado, con remate de concreto (los vidrios van aparte, en
-     drawHazards, porque son el peligro). */
+  /* V58.6/V60.23 · Barda escolar de mampostería con estuco cálido, guardapolvo terracota, juntas y remate de concreto. */
   function drawBarda(s, x1, y1, x2, y2) {
-    const w = x2 - x1;
-    fillRect(x1, y1, w, y2 - y1, '#d9c7a6');
-    fillRect(x1, Math.max(y1, s.y2 - 46), w, s.y2 - Math.max(y1, s.y2 - 46), '#b9554a');   // guardapolvo rojo de la escuela
-    fillRect(x1, y1, 4, y2 - y1, '#f1e4cb', 0.75);
-    fillRect(x2 - 5, y1, 5, y2 - y1, '#9c8a6c', 0.8);
-    for (let by = s.y1 + 22; by < s.y2 - 46; by += 22) line(x1 + 2, by, x2 - 2, by, '#b9a582', 0.45, 1);   // juntas del block
-    if (s.y1 >= y1 - 1) { fillRect(s.x1 - 4, s.y1, s.x2 - s.x1 + 8, 7, '#8f8578'); fillRect(s.x1 - 4, s.y1, s.x2 - s.x1 + 8, 2, '#cfc6b8'); }
-    for (const [fx, fy, r] of [[0.3, 0.42, 9], [0.62, 0.6, 7], [0.45, 0.25, 6]]) circle(s.x1 + (s.x2 - s.x1) * fx, s.y1 + (s.y2 - s.y1) * fy, r, '#c4ae88', 0.35);   // manchas de humedad
+    const w = x2 - x1, h = y2 - y1;
+    const wg = ctx.createLinearGradient(x1, 0, x2, 0);
+    wg.addColorStop(0, '#efe1c4'); wg.addColorStop(0.18, '#dac59f'); wg.addColorStop(0.84, '#ccb38b'); wg.addColorStop(1, '#9c8563');
+    fillRect(x1, y1, w, h, wg);
+    const dadoTop = Math.max(y1, s.y2 - 48);
+    if (s.y2 > dadoTop) {
+      const dg = ctx.createLinearGradient(0, dadoTop, 0, s.y2);
+      dg.addColorStop(0, '#c85e50'); dg.addColorStop(1, '#8c372d');
+      fillRect(x1, dadoTop, w, s.y2 - dadoTop, dg);
+      fillRect(x1, dadoTop, w, 3, '#e8907e', 0.65);
+    }
+    // Juntas de block escalonadas (apariencia de mampostería real)
+    for (let row = 0, by = s.y1 + 20; by < dadoTop; row++, by += 20) {
+      line(x1 + 2, by, x2 - 2, by, 'rgba(110,88,60,0.34)', 1, 1);
+      const off = (row % 2) * 18;
+      for (let bx = s.x1 + off + 14; bx < s.x2 - 6; bx += 36) {
+        if (bx > x1 + 2 && bx < x2 - 2) line(bx, Math.max(y1, by - 20), bx, by, 'rgba(110,88,60,0.22)', 1, 1);
+      }
+    }
+    // Remate de concreto con sombra proyectada + destellos de vidrio botella
+    if (s.y1 >= y1 - 1) {
+      fillRect(x1, s.y1 + 7, w, 5, 'rgba(40,28,18,0.28)');
+      const cg = ctx.createLinearGradient(0, s.y1, 0, s.y1 + 8);
+      cg.addColorStop(0, '#e5dfd3'); cg.addColorStop(0.55, '#a39a8c'); cg.addColorStop(1, '#6f675b');
+      fillRR(s.x1 - 5, s.y1, s.x2 - s.x1 + 10, 8, 2, cg);
+      // Micro-destellos translúcidos de vidrio en la cresta
+      const shCols = ['rgba(16,185,129,0.58)', 'rgba(245,158,11,0.55)', 'rgba(224,242,254,0.65)'];
+      for (let sx = s.x1 + 8, k = 0; sx < s.x2 - 8; sx += 14, k++) {
+        const shH = 4 + (k % 3) * 2.2;
+        ctx.fillStyle = shCols[k % shCols.length];
+        ctx.beginPath(); ctx.moveTo(sx - 3, s.y1); ctx.lineTo(sx + 0.5, s.y1 - shH); ctx.lineTo(sx + 3.5, s.y1); ctx.closePath(); ctx.fill();
+      }
+    }
+    fillRect(x1, y1, 3, h, '#fbf2dd', 0.45);
+    fillRect(x2 - 4, y1, 4, h, '#6e5a42', 0.35);
   }
 
   /* ---------- Elementos del mundo ---------- */
@@ -7045,7 +7341,7 @@
     if (!G.room) { if (depth) drawCracks(G, V, T); else drawBackdrop(G, V); drawStreet(G, V, T); drawToxiAtmosphere(G, V, T); }
     if (s25 && !G.room) drawSchoolDepth(G, V, T);
     // V60.3: capas de profundidad lejanas (planetas y asteroides, corrientes y peces, bruma, pájaros): depth_layers.js.
-    const DL = NS.DepthLayers, dlo = { q: qScale, off: ropt.depthFx === false };
+    const DL = NS.DepthLayers, dlo = { q: lowGfx() ? Math.min(qScale, 0.65) : qScale, off: ropt.depthFx === false, weather: weatherK() };
     if (DL) DL.draw(ctx, G, V, T, 'back', dlo);
     drawWorldFinish(G,V);
     for (const r of W.rooms) drawRoomBackground(r, V, T);

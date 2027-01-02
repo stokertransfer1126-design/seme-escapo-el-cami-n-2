@@ -73,8 +73,12 @@
     canvas = el;
     ctx = el ? el.getContext('2d') : null;
   }
+  let weatherMul = 1, gfxLow = false;
   function setOptions(o) {
-    if (o && o.shake != null) shakeMul = o.shake;
+    if (!o) return;
+    if (o.shake != null) shakeMul = o.shake;
+    if (o.weatherFx != null) weatherMul = { vivo: 1, suave: 0.45, apagado: 0 }[o.weatherFx] ?? 1;
+    if (o.graphics != null) gfxLow = o.graphics === 'rendimiento';
   }
 
   function rr(x, y, w, h, r, fill, stroke, lw = 1.5) {
@@ -126,19 +130,30 @@
       ctx.restore();
     }
 
-    // Iluminación ambiental de coliseo + focos cruzados.
+    // Iluminación ambiental de coliseo + focos cruzados temáticos.
     ctx.save();
-    for (let i = 0; i < 2; i++) {
-      const sx = i === 0 ? A.w * 0.16 : A.w * 0.84;
-      const sway = Math.sin(T * 1.4 + i * 2.2) * 110;
-      const beam = ctx.createLinearGradient(sx, 0, sx + sway, A.floorY);
-      beam.addColorStop(0, 'rgba(255,244,195,0.16)');
-      beam.addColorStop(1, 'rgba(255,244,195,0)');
-      ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.moveTo(sx - 22, 0); ctx.lineTo(sx + 22, 0);
-      ctx.lineTo(sx + sway + 110, A.floorY); ctx.lineTo(sx + sway - 110, A.floorY);
-      ctx.closePath(); ctx.fill();
+    if (!gfxLow) {
+      for (let i = 0; i < 2; i++) {
+        const sx = i === 0 ? A.w * 0.16 : A.w * 0.84;
+        const sway = Math.sin(T * 1.4 + i * 2.2) * 110;
+        const beam = ctx.createLinearGradient(sx, 0, sx + sway, A.floorY);
+        beam.addColorStop(0, def.accent + '28');
+        beam.addColorStop(0.6, 'rgba(255,244,195,0.1)');
+        beam.addColorStop(1, 'rgba(255,244,195,0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(sx - 24, 0); ctx.lineTo(sx + 24, 0);
+        ctx.lineTo(sx + sway + 124, A.floorY); ctx.lineTo(sx + sway - 124, A.floorY);
+        ctx.closePath(); ctx.fill();
+      }
+      if (weatherMul > 0) {
+        for (let m = 0; m < 12; m++) {
+          const mx = ((m * 89 + T * (14 + (m % 3) * 8)) % A.w);
+          const my = 60 + ((m * 61 + Math.sin(T * 1.3 + m) * 28) % (A.floorY - 90));
+          ctx.fillStyle = 'rgba(255,250,220,' + (0.28 * weatherMul * (0.5 + 0.5 * Math.sin(T * 2.5 + m))).toFixed(2) + ')';
+          ctx.beginPath(); ctx.arc(mx, my, 1.8 + (m % 2), 0, Math.PI * 2); ctx.fill();
+        }
+      }
     }
     // Relámpagos en la ronda final (Puente Grande · Tormenta Eléctrica).
     if (def.theme === 'storm' && Math.sin(T * 5.7) > 0.88) {
@@ -350,7 +365,8 @@
       }
       ctx.font = '900 11px system-ui,sans-serif';
       ctx.textAlign = 'center';
-      mText('★ ¡ATURDIDO! ×1.5 DAÑO ★', B.x, B.y - B.h * 0.8, '#fde047', 'rgba(8,10,20,0.9)', 3);
+      const stunY = Math.max(92, B.y - B.h * 0.96 - 18);
+      mText('★ ¡ATURDIDO! ×1.5 DAÑO ★', B.x, stunY, '#fde047', 'rgba(8,10,20,0.92)', 3.2);
     }
   }
 
@@ -671,13 +687,16 @@
       ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
-    for (const pp of S.popups) {
+    for (let pi = 0; pi < S.popups.length; pi++) {
+      const pp = S.popups[pi];
       const f = pp.age / pp.dur;
+      const sideX = (pi % 2 === 0 ? -1 : 1) * 28;
+      const offY = (pi % 3) * 14;
       ctx.save();
       ctx.globalAlpha = f > 0.65 ? Math.max(0, 1 - (f - 0.65) / 0.35) : 1;
       ctx.textAlign = 'center';
       ctx.font = '900 ' + (pp.big ? 16 : 13) + 'px system-ui,sans-serif';
-      mText(pp.text, pp.x, pp.y, pp.col, 'rgba(8,10,20,0.92)', 3.5);
+      mText(pp.text, pp.x + sideX, pp.y + offY, pp.col, 'rgba(8,10,20,0.92)', 3.5);
       ctx.restore();
     }
     ctx.restore();

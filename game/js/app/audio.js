@@ -307,6 +307,7 @@
       rutaStop: () => { tone(587, 0.08, 'triangle', 0.055, 0); tone(880, 0.11, 'triangle', 0.05, 0, 0.065); },
       crateBurst: () => { noise(0.14, 0.095, 1100, 240); tone(210, 0.1, 'square', 0.045, -70); },
       fiestaStart: () => { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.16, 'triangle', 0.058, 70, i * 0.05)); },
+      lanternPop: () => { noise(0.14, 0.04, 900, 1800); [659, 880, 1175, 1319].forEach((f, i) => tone(f, 0.12, 'triangle', 0.052, 45, i * 0.045)); },
       // V60.13 · El Submarino · Aventura Abisal: perla, aro de burbujas, cofre, caracola y Marea de Poseidón.
       pearlGet: () => { [659, 880, 1319].forEach((f, i) => tone(f, 0.12, 'sine', 0.055, 60, i * 0.05)); },
       bubbleRing: () => { tone(420, 0.09, 'sine', 0.055, 320); tone(760, 0.1, 'sine', 0.045, 240, 0.045); },
@@ -495,8 +496,15 @@
       // Capa festiva sutil encima de MP3 cuando un modo especial (Recreo/Fiesta/Marea) está activo
       if (musicEl && !musicEl.paused) {
         if (feverOn && n % 2 === 0) {
-          const arp = [72, 76, 79, 84, 79, 76];
-          musicTone(midiHz(arp[(n >> 1) % arp.length]), 0.11, 'triangle', 0.018);
+          if (theme === 'guadalajara') {
+            const mar = [64, 67, 71, 76, 79, 76];
+            const rootM = mar[(n >> 1) % mar.length];
+            musicTone(midiHz(rootM), 0.14, 'sawtooth', 0.014, 0, 0, 1650);
+            musicTone(midiHz(rootM + 4), 0.13, 'triangle', 0.016, 0, 0.01, 1850);
+          } else {
+            const arp = [72, 76, 79, 84, 79, 76];
+            musicTone(midiHz(arp[(n >> 1) % arp.length]), 0.11, 'triangle', 0.018);
+          }
         }
         return;
       }

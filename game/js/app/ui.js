@@ -583,6 +583,7 @@
       }
       info.innerHTML = '<b>' + (M.mode === 'cross' ? 'PISTA ' : M.special ? 'TRAMO ' : 'PARADA ') + (k + 1) + '/' + M.levels.length + '</b> <span class="tiName">' + esc(name) + '</span>' + medals +
         (main ? '<small><em>' + esc(main) + '</em>' + (extra ? ' · ' + extra : '') + '</small>' : '');
+      paintGdlRoutePill(lastOpt);
     }
     /** Nombre corto de la misión («LA ESCUELA», «EL SUBMARINO»…). */
     function missionName(M) { return M.label.replace(/^MISIÓN (\d+|ESPECIAL) · /, ''); }
@@ -608,9 +609,33 @@
       relaxed: (v) => (v ? 'SÍ' : 'NO'), freeSelect: (v) => (v ? 'SÍ' : 'NO'), cinematics: (v) => (v ? 'VER' : 'SALTAR'), fps: (v) => (v ? 'SÍ' : 'NO'),
       difficulty: (v) => (C.difficulty[v] || C.difficulty.normal).label,
       ninaLook: (v) => ({ original: 'ORIGINAL', rosa: 'ROSA' }[v] || 'ORIGINAL'),
-      misiones: (v) => (v === 'opcionales' ? 'OPCIONALES' : 'OBLIGATORIAS')
+      misiones: (v) => (v === 'opcionales' ? 'OPCIONALES' : 'OBLIGATORIAS'),
+      graphics: (v) => ({ ultra: 'ULTRA', alta: 'ALTA', rendimiento: 'FLUIDA' }[v] || 'ALTA'),
+      camMode: (v) => (v === 'clasica' ? 'CLÁSICA' : 'DINÁMICA'),
+      weatherFx: (v) => ({ vivo: 'VIVO', suave: 'SUAVE', apagado: 'APAGADO' }[v] || 'VIVO'),
+      hudGuide: (v) => ({ completo: 'COMPLETO', minimal: 'CINE', pro: 'PRO' }[v] || 'COMPLETO'),
+      gdlRoute: (v) => (v === 'epica' ? 'TOUR ÉPICO (5)' : 'CLÁSICA (14)')
     };
+    const PRESET_DEF = {
+      cine: { graphics: 'ultra', weatherFx: 'vivo', camMode: 'dinamica', hudGuide: 'minimal', shake: 'normal' },
+      arcade: { graphics: 'alta', weatherFx: 'suave', camMode: 'dinamica', hudGuide: 'pro', shake: 'suave', fps: true },
+      accesible: { graphics: 'alta', weatherFx: 'suave', camMode: 'clasica', hudGuide: 'completo', relaxed: true, textSize: 'grande', ctlSize: 'grande', landingRing: true, catsHelp: true },
+      rendimiento: { graphics: 'rendimiento', weatherFx: 'apagado', camMode: 'clasica', hudGuide: 'completo', shake: 'no' }
+    };
+    let lastOpt = null;
+    function paintGdlRoutePill(opt) {
+      const pill = $('gdlRoutePill');
+      if (!pill) return;
+      const curM = MENU[selMission] && MENU[selMission].M;
+      const isGdl = !!(curM && curM.id === 'guadalajara');
+      pill.hidden = !isGdl;
+      if (!isGdl) return;
+      const ep = !!(opt && opt.gdlRoute === 'epica');
+      if (pill.classList) pill.classList.toggle('epica', ep);
+      pill.textContent = ep ? '★ TOUR ÉPICO · 5 DISTRITOS (CAMBIAR A 14)' : '🗺 RUTA CLÁSICA · 14 TRAMOS (PROBAR TOUR ÉPICO · 5)';
+    }
     function paintOpts(opt) {
+      lastOpt = opt;
       for (const pre of ['', 'p']) {
         const m = $(pre + 'optMusic'), s = $(pre + 'optSfx'), v = $(pre + 'optVib');
         if (m) m.textContent = 'MÚSICA: ' + OPT_LABEL.musicVol(opt.musicVol);
@@ -625,6 +650,13 @@
         if (f) b.textContent = f(opt[k]);
         b.setAttribute('aria-label', (b.closest('.optRow')?.querySelector('span')?.textContent || k) + ': ' + b.textContent);
       }
+      for (const b of document.querySelectorAll('#optionsPanel [data-preset]')) {
+        const def = PRESET_DEF[b.dataset.preset];
+        const match = !!(def && Object.keys(def).every((k) => opt[k] === def[k]));
+        if (b.classList) b.classList.toggle('active', match);
+        b.setAttribute('aria-pressed', String(match));
+      }
+      paintGdlRoutePill(opt);
     }
     /* ---------- V58.8.27 · Tienda de mejoras ---------- */
     function showShop(msg) {
@@ -1245,6 +1277,8 @@
       $('poptMore').onclick = () => { cb.click(); showOptions('pausePanel'); };
       $('optBack').onclick = () => { cb.click(); show(optReturn); };
       for (const b of document.querySelectorAll('#optionsPanel [data-opt]')) b.onclick = () => cb.option(b.dataset.opt);
+      for (const b of document.querySelectorAll('#optionsPanel [data-preset]')) b.onclick = () => { if (cb.preset) cb.preset(b.dataset.preset); };
+      if ($('gdlRoutePill')) $('gdlRoutePill').onclick = () => cb.option('gdlRoute');
       $('optReset').onclick = () => {
         const now = Date.now();
         if (now - resetArmed < 4000) { resetArmed = 0; $('optReset').textContent = 'BORRAR PROGRESO'; cb.resetProgress(); return; }

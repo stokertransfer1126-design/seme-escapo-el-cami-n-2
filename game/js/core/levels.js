@@ -1262,8 +1262,8 @@
       boss: { kind: 'bat', name: 'MURCIÉLAGO DEL CALLEJÓN', hp: 6 }, music: 13
     },
     {
-      id: 'anden_tren_ligero', label: 'ANDÉN DEL TREN LIGERO', file: 'assets/scenes/generated/anden_tren_ligero_guadalajara.webp', map: ANDEN_MAP, skin: 'scaffold',
-      tint: 0xc8b6e8, wash: 0x28264b, shade: 0.13, theme: 'guadalajara', room: 'alcantarilla',
+      id: 'anden_tren_ligero', label: 'ANDÉN DEL TREN LIGERO', file: 'assets/scenes/guadalajara_v23/03_anden_tren_ligero_epico.webp', map: ANDEN_MAP, skin: 'scaffold',
+      tint: 0xf4ecff, wash: 0x201e3f, shade: 0.06, theme: 'guadalajara', room: 'alcantarilla',
       foes: ['pigeon', 'bat', 'dog', 'rat', 'kid'], obstacles: ['spark', 'pot', 'puddle', 'crate'], foeBudget: 10, obstacleBudget: 7, sideFoes: 5,
       boss: { kind: 'pigeon', name: 'PALOMA DEL ANDÉN', hp: 6 }, music: 14
     },
@@ -1274,8 +1274,8 @@
       boss: { kind: 'bat', name: 'MURCIÉLAGO DE LA BARRANCA', hp: 6 }, music: 12
     },
     {
-      id: 'plaza_jacarandas', label: 'PLAZA DE LAS JACARANDAS · FINAL', file: 'assets/scenes/generated/plaza_jacarandas_noche.webp', map: PLAZA_MAP, skin: 'stone_rocks',
-      tint: 0xd1bddf, wash: 0x26234a, shade: 0.18, theme: 'guadalajara', room: 'alcantarilla',
+      id: 'plaza_jacarandas', label: 'PLAZA DE LAS JACARANDAS · FINAL', file: 'assets/scenes/guadalajara_v23/02_plaza_jacarandas_epica.webp', map: PLAZA_MAP, skin: 'stone_rocks',
+      tint: 0xf5ecff, wash: 0x1c183c, shade: 0.07, theme: 'guadalajara', room: 'alcantarilla',
       foes: ['bravo', 'bat', 'pigeon', 'chile', 'kid'], obstacles: ['spark', 'spikes', 'pot', 'puddle', 'crate'], foeBudget: 11, obstacleBudget: 8, sideFoes: 5,
       boss: { kind: 'bravo', name: 'GUARDIÁN DE LAS JACARANDAS', hp: 7 }, final: true, music: 15
     }
@@ -1770,11 +1770,20 @@
     }
   };
 
+  // V60.23.0 · Tour Épico curado de Guadalajara (5 distritos icónicos frente a los 14 tramos clásicos).
+  const GUADALAJARA_EPIC_IDS = ['guadalajara', 'tlaquepaque', 'parque_metropolitano', 'anden_tren_ligero', 'plaza_jacarandas'];
+  function guadalajaraLevels(route) {
+    const gdl = MISSIONS[1] && MISSIONS[1].levels ? MISSIONS[1].levels : [];
+    if (route !== 'epica') return gdl;
+    const byId = new Map(gdl.map((d) => [d.id, d]));
+    return GUADALAJARA_EPIC_IDS.map((id) => byId.get(id)).filter(Boolean);
+  }
+
   NS.LEVELS = { SCHOOL_MAP, GDL_MAP, SCHOOL_M, GDL_M, CENTRO_MAP, ZAPOPAN_MAP, SOFEVI_MAP, AZOTEAS_MAP, METRO_MAP, TLAQUE_MAP,
     PATIO_MAP, PASILLOS_MAP, NOCHE_MAP, CATEDRAL_MAP, BASILICA_MAP, TERMINAL_MAP, MERCADO_MAP, PARQUE_MAP, ANDEN_MAP, PLAZA_MAP,
     SUBMARINO_MAP, ESPACIAL_MAP, SUBMARINO_V54_MAP, ESPACIAL_V54_MAP, SUBMARINO_BASE_MAP, ESPACIAL_BASE_MAP,
     SUBMARINO_LEVEL, SUBMARINO_LEVEL_ISLA, SUBMARINO_LEVEL_BOSQUE, SUBMARINO_LEVEL_FOSA, SUBMARINO_ISLA_MAP, SUBMARINO_BOSQUE_MAP, SUBMARINO_FOSA_MAP, ESPACIAL_LEVEL, MISSIONS, SPECIAL_MISSIONS, LEVEL_SEQUENCE, SECRET_ROOMS, mirror, buildV58, V58_CFG, HAND,
     MARINE_ART, MARINE_PX, MARINE_SANCTUARY, buildMarineMap, LUNAR_ART, WATERFALL_MAPS, WATERFALL_LEVELS, PARAFALLS_DATA, BARRANCA_MAP,
     HUENTITAN_MIRADOR_MAP, HUENTITAN_ARCEDIANO_MAP, HUENTITAN_SANTUARIO_MAP, METRO_VIADUCTO_MAP, METRO_TRANSBORDO_MAP, METRO_TERMINAL_MAP,
-    buildPaintedMap, SCHOOL_ART, SCHOOL_MAPS };
+    buildPaintedMap, SCHOOL_ART, SCHOOL_MAPS, GUADALAJARA_EPIC_IDS, guadalajaraLevels };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

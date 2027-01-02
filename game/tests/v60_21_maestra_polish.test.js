@@ -327,8 +327,8 @@ test('V60.21.0: CSS táctil ⚡ SUPER sin romper grid 2×2, botón ↺ RESTAURAR
   assert.ok(main.includes("params.has('bossround')"), 'boot() soporta ?qa=1&bossround=N para QA directo de cualquier ronda');
 
   // Versión y changelog
-  assert.equal(NS.CONFIG.version, '60.22.0');
-  assert.equal(NS.CONFIG.build, 'v60-22-0-edicion-epica');
-  assert.match(sw, /CACHE_PREFIX \+ '60\.22\.0'/);
+  assert.equal(NS.CONFIG.version, '60.23.0');
+  assert.equal(NS.CONFIG.build, 'v60-23-0-guadalajara-reinventada');
+  assert.match(sw, /CACHE_PREFIX \+ '60\.23\.0'/);
   assert.ok(cl.includes('V60.21.0'), 'CHANGELOG_V60.md documenta V60.21.0');
 });
